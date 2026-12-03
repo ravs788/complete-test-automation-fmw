@@ -1,12 +1,36 @@
 [
   {
-    "name": "UI Tests",
-    "description": "All tests with the 'ui' tag",
-    "matchedLabels": ["ui"]
+    "name": "Timeouts and waits",
+    "description": "Failed or broken because something didn't happen in time: element waits, page loads, network reads (R72).",
+    "matchedStatuses": [
+      "failed",
+      "broken"
+    ],
+    "messageRegex": "(?is).*(Timeout \\d+ ?ms exceeded|TimeoutException|timed out|HttpClient\\.Timeout|(?-i:\\bETIMEDOUT\\b)|within \\d+ s\\.).*"
   },
   {
-    "name": "API Tests",
-    "description": "All tests with the 'api' tag",
-    "matchedLabels": ["api"]
+    "name": "HTTP and network errors",
+    "description": "An API call returned an unexpected status, or the connection failed (R72).",
+    "matchedStatuses": [
+      "failed",
+      "broken"
+    ],
+    "messageRegex": "(?is)(?!.*(Timeout \\d+ ?ms exceeded|TimeoutException|timed out|HttpClient\\.Timeout|(?-i:\\bETIMEDOUT\\b)|within \\d+ s\\.)).*(\\b(GET|POST|PUT|PATCH|DELETE) \\S+ failed: \\d{3}\\b|HttpRequestException|(?-i:\\bECONNREFUSED\\b|\\bECONNRESET\\b|\\bENOTFOUND\\b)|connection refused|No such host).*"
+  },
+  {
+    "name": "Assertion failures",
+    "description": "The application didn't behave as the test expected (R72).",
+    "matchedStatuses": [
+      "failed"
+    ],
+    "messageRegex": "(?is)(?!.*(Timeout \\d+ ?ms exceeded|TimeoutException|timed out|HttpClient\\.Timeout|(?-i:\\bETIMEDOUT\\b)|within \\d+ s\\.|\\b(GET|POST|PUT|PATCH|DELETE) \\S+ failed: \\d{3}\\b|HttpRequestException|(?-i:\\bECONNREFUSED\\b|\\bECONNRESET\\b|\\bENOTFOUND\\b)|connection refused|No such host)).*"
+  },
+  {
+    "name": "Broken tests (setup, data, framework)",
+    "description": "The test couldn't run properly: an exception outside an assertion, e.g. in setup, test data or framework code (R72).",
+    "matchedStatuses": [
+      "broken"
+    ],
+    "messageRegex": "(?is)(?!.*(Timeout \\d+ ?ms exceeded|TimeoutException|timed out|HttpClient\\.Timeout|(?-i:\\bETIMEDOUT\\b)|within \\d+ s\\.|\\b(GET|POST|PUT|PATCH|DELETE) \\S+ failed: \\d{3}\\b|HttpRequestException|(?-i:\\bECONNREFUSED\\b|\\bECONNRESET\\b|\\bENOTFOUND\\b)|connection refused|No such host)).*"
   }
 ]

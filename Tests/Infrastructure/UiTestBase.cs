@@ -22,6 +22,7 @@ public abstract class UiTestBase : IClassFixture<BrowserFixture>, IAsyncLifetime
 {
     protected UiTestBase(BrowserFixture fixture)
     {
+        Framework.BeginRunOnce(); // R75: before anything in this test can fail
         Fixture = fixture;
         Logger = LoggingServiceFactory.CreateLogger("ui-web-logs-{0:yyyy.MM.dd}");
     }
@@ -40,21 +41,23 @@ public abstract class UiTestBase : IClassFixture<BrowserFixture>, IAsyncLifetime
     private bool _traceSaved;
     private bool _traceStarted;
 
-    public async Task InitializeAsync()
-    {
-        Session = await Fixture.NewSessionAsync(BaseUrl);
-        if (Tracing && Session.TryGet<ITracing>(out var tracing))
+    // Setup and teardown run as report steps, so their time shows separately from the test body (R73).
+    public Task InitializeAsync() =>
+        Framework.Reporter.StepAsync("Setup: open browser session", async () =>
         {
-            await tracing.StartAsync();
-            _traceStarted = true;
-        }
-    }
+            Session = await Fixture.NewSessionAsync(BaseUrl);
+            if (Tracing && Session.TryGet<ITracing>(out var tracing))
+            {
+                await tracing.StartAsync();
+                _traceStarted = true;
+            }
+        });
 
     public async Task DisposeAsync()
     {
         if (Session != null)
         {
-            await Session.DisposeAsync();
+            await Framework.Reporter.StepAsync("Teardown: close browser session", async () => await Session.DisposeAsync());
         }
     }
 

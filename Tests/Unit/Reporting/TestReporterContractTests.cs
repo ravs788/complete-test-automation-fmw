@@ -52,6 +52,7 @@ public abstract class TestReporterContractTests
         Reporter.UpdateTestName(name => name + " (x)");
         Reporter.SetSuite("Layer", "App", "Feature", ["tag"]);
         Reporter.AddParameter("browser", "chrome");
+        Reporter.AddParameter("Start Time", "2026-12-03 10:00:00.000", excludeFromHistory: true);
         Reporter.Attach("Test Failure", "image/png", [1, 2, 3], "png");
 
         // Assert: reaching this point without an exception satisfies the best-effort contract.

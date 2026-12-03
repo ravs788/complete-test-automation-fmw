@@ -6,7 +6,10 @@ namespace Core.Reporting.Allure;
 /// <summary><see cref="ITestReporter"/> on Allure (<c>Allure.Net.Commons</c>); results go to the run's <c>allure-results</c> folder.</summary>
 public sealed class AllureTestReporter : ITestReporter
 {
-    /// <summary>Clears the results of the previous run in this output folder (Allure.Xunit only appends), R23.</summary>
+    /// <summary>
+    /// Clears the results of the previous run in this output folder (Allure.Xunit only appends), R23. Called when the
+    /// first test starts, so test discovery leaves the last results in place (R75).
+    /// </summary>
     public void BeginRun() => AllureLifecycle.Instance.CleanupResultDirectory();
 
     public void UpdateTestName(Func<string, string> update) =>
@@ -29,8 +32,17 @@ public sealed class AllureTestReporter : ITestReporter
             }
         });
 
-    public void AddParameter(string name, string value) =>
-        TryUpdateTestCase(tc => tc.parameters.Add(new Parameter { name = name, value = DiagnosticRedactor.Redact(value) }));
+    /// <summary>
+    /// Adds a parameter. <paramref name="excludeFromHistory"/> sets Allure's <c>excluded</c> flag, so values that change
+    /// every run (the timing parameters) are shown but don't change the test's <c>historyId</c> (R71).
+    /// </summary>
+    public void AddParameter(string name, string value, bool excludeFromHistory = false) =>
+        TryUpdateTestCase(tc => tc.parameters.Add(new Parameter
+        {
+            name = name,
+            value = DiagnosticRedactor.Redact(value),
+            excluded = excludeFromHistory
+        }));
 
     public void Attach(string name, string contentType, byte[] content, string fileExtension)
     {

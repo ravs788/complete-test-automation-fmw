@@ -115,7 +115,7 @@ sequenceDiagram
 | Retries | Only idempotent methods (GET, HEAD, OPTIONS, PUT, DELETE, TRACE), only on 502/503/504 or network errors, settings in `Resilience.Http`. A POST is never retried. |
 | Errors | A non-2xx response throws `ApiException` with the status code; `SendRawAsync` returns the raw `HttpResponseData` for status checks. |
 | Transport | `ApiClient` sends through the transport selected with `"Http"` in `providers.json`: Playwright's `APIRequestContext` (default) or .NET `HttpClient`. Transports only send; JSON, status and retries are `ApiClient`'s. |
-| Cleanup | One auth token per test; a cleanup failure is logged and never fails the test. |
+| Cleanup | One auth token per test, requested again if it's rejected (401/403) or its request failed; 2xx/404/405 are expected, any other DELETE status is logged as an error; a cleanup failure never fails the test (R74, R76). |
 
 ---
 

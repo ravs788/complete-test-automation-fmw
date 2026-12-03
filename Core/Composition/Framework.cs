@@ -19,6 +19,7 @@ public static class Framework
 {
     private static readonly object Gate = new();
     private static readonly RunInitialization Initialization = new();
+    private static readonly RunStart TestRunStart = new();
     private static ProviderRegistry? _registry;
     private static ProvidersSettings _settings = new();
     private static ITestReporter? _reporter;
@@ -59,6 +60,21 @@ public static class Framework
         }
     }
 
+    /// <summary>
+    /// Begins the run on the selected reporter (e.g. clears the previous run's results) the first time it's called;
+    /// later calls do nothing. Called where a run's tests start executing: the test fixtures and base classes, and
+    /// <c>TestRunner</c>. Test discovery reaches none of them, so it doesn't clear results (R75). A failure is logged
+    /// as a warning and never fails a test.
+    /// </summary>
+    public static void BeginRunOnce() => TestRunStart.BeginOnce(
+        () => Reporter,
+        ex =>
+        {
+            var message = DiagnosticRedactor.Redact($"[Report] Could not clear the previous run's results; the report may include them: {ex.Message}");
+            System.Console.WriteLine(message);
+            RunLog.Write("WARN", "framework", message);
+        });
+
     /// <summary>The HTTP transport factory selected in <c>providers.json</c>; fails listing the registered names if it isn't registered.</summary>
     public static IHttpTransportFactory HttpTransports => Providers.Get<IHttpTransportFactory>(ProviderKinds.Http, Settings.Http);
 
@@ -96,7 +112,6 @@ public static class Framework
             _reporter = reporter;
             SettingsLoader.SecretProvider = secrets;
         }
-        reporter.BeginRun();
         var selection =
             $"[Providers] {ProviderKinds.Logging}={settings.Logging}, {ProviderKinds.ResultsPublisher}={settings.EffectiveResultsPublisher}, " +
             $"{ProviderKinds.Secrets}={string.Join(" > ", settings.EffectiveSecrets)}, {ProviderKinds.Reporting}={settings.Reporting}, {ProviderKinds.Http}={settings.Http}, {ProviderKinds.Resilience}={settings.Resilience}, {ProviderKinds.Ui}={settings.Ui}, {ProviderKinds.MobileUi}={settings.MobileUi}";

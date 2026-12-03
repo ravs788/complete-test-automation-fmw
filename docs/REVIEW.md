@@ -7,13 +7,25 @@ Findings from the 2026-11-18 security review (R61–R65), the owner-requested fa
 - All substantive findings and actionable recommendations from `code-review`, `test-review`, `coverage-review`, `documentation-review`, `test-modernization-skill` and `security-review` must be recorded here for standalone and pre-commit reviews, including issues fixed in the same task. Attribute the skill(s), date and reviewed scope, with evidence, priority, action, status and verification criteria. Distinguish defects, verification gaps and optional recommendations; redact sensitive evidence. Record no-findings/not-applicable outcomes in a dated review summary rather than creating empty findings. See [required review records](../AGENTS.md#required-review-records).
 - IDs (`R1`, `R2`, …) never change, so re-sorting doesn't renumber anything. New findings get the next free ID.
 - Use **Blocked** for explicitly deferred or externally blocked work, with the reason, date and condition for resuming. Preserve the earlier implementation and verification evidence.
-- Use **Implemented (verification pending)** when the fix is present but runtime verification is outstanding. Once verified, set **Status** to `Closed` and fill in **Closed in** with the date and the commit (or PR) that fixed it. Do not invent a commit reference for working-tree changes.
-- **Tables and sort order:** keep unresolved items (Open, Blocked, or Implemented with verification pending) in the active table, highest priority first, then by ID. Move Closed items to the closed table, sorted by finding ID descending (highest ID first).
-- The active and closed tables below are the status indexes. Move the existing row between tables when its status changes; preserve its ID and detail anchor. The detail sections stay in place, so links do not move.
+- Use **Implemented (verification pending)** when the fix is present but runtime verification is outstanding. Once verified, set **Status** to `Closed` and fill in **Closed in** with the date and the commit (or PR) that fixed it. Do not invent a commit reference for working-tree changes. An item fixed and verified locally may be closed before it is committed (owner decision, 2026-12-03): write "uncommitted" and the branch in **Closed in**, and replace it with the commit when one exists.
+- **Tables and sort order:** keep items that can be worked on now (Open, including fixed but not yet committed) in the open table, and items that are Blocked, Implemented (verification pending) or not reproduced in the table below it; sort both by highest priority first, then by ID. Move Closed items to the closed table, sorted by finding ID descending (highest ID first).
+- The open, blocked/pending and closed tables below are the status indexes. Each section is collapsible; the closed table is collapsed by default. Move the existing row between tables when its status changes; preserve its ID and detail anchor. The detail sections stay in place, so links do not move.
 
-## Active review items
+## Open review items
 
-6 items: 1 open, 3 blocked and 2 implemented with verification pending.
+<details open>
+<summary>Show or hide this section</summary>
+
+No open items. R71–R76 were closed on 2026-12-03 after local verification and committed in `8441653`.
+
+</details>
+
+## Blocked, verification pending or not reproduced
+
+<details open>
+<summary>Show or hide this section</summary>
+
+6 items: 3 blocked (mobile work deferred), 2 implemented with verification pending and 1 not reproduced.
 
 | ID | Priority | Status | Closed in | Item | Area |
 |---|---|---|---|---|---|
@@ -24,12 +36,23 @@ Findings from the 2026-11-18 security review (R61–R65), the owner-requested fa
 | R68 | P3 | Open (not reproduced) | – | [Messaging unit tests hang when coverage is collected locally](#r68) | Tests / coverage |
 | R36 | P4 | Implemented (verification pending) | – | [No secret-provider abstraction (e.g. Key Vault) behind SettingsLoader](#r36) | Security / configuration |
 
+</details>
+
 ## Closed review items
 
-64 closed items. Closure dates and verification history are preserved below.
+<details>
+<summary>Show the 70 closed items</summary>
+
+70 closed items. Closure dates and verification history are preserved below.
 
 | ID | Priority | Status | Closed in | Item | Area |
 |---|---|---|---|---|---|
+| R76 | P4 | Closed | 2026-12-03 · `8441653` | [API cleanup reuses a failed token request](#r76) | Tests / API cleanup |
+| R75 | P2 | Closed | 2026-12-03 · `8441653` | [Test discovery deletes the previous run's Allure results](#r75) | Reporting / Allure |
+| R74 | P4 | Closed | 2026-12-03 · `8441653` | [API cleanup treats an unexpected DELETE status as success](#r74) | Tests / API cleanup |
+| R73 | P4 | Closed | 2026-12-03 · `8441653` | [Allure test duration includes class setup and teardown](#r73) | Reporting / Allure |
+| R72 | P3 | Closed | 2026-12-03 · `8441653` | [Allure categories match every test and replace failure triage](#r72) | Reporting / Allure |
+| R71 | P2 | Closed | 2026-12-03 · `8441653` | [Allure historyId changes every run, so per-test history and retries are lost](#r71) | Reporting / Allure |
 | R70 | P3 | Closed | 2026-12-03 · `9e933a6` (PR #46) | [Make run lifetime and service ownership explicit](#r70) | Architecture / composition |
 | R69 | P3 | Closed | 2026-12-03 · `9e933a6` (PR #46) | [Retention failures can disable the new run log](#r69) | Logging / reliability |
 | R67 | P4 | Closed | 2026-12-03 · `9e933a6` (PR #46) | [Log lines are formatted and redacted twice (run log file + console)](#r67) | Logging / simplification |
@@ -97,7 +120,59 @@ Findings from the 2026-11-18 security review (R61–R65), the owner-requested fa
 
 ---
 
+</details>
+
+## Commit-specific six-skill review — 2026-12-03 (Allure report fixes R71–R76)
+
+<details open>
+<summary>Show or hide this section</summary>
+
+Scope: exact staged changes on `docs/allure-report-findings`, based on `287a4d5`: reporter parameter exclusion, failure categories, setup/teardown steps, run-start clearing, booking cleanup and token reuse, their unit tests, README/ARCHITECTURE/DIAGRAMS/CHANGELOG/pipeline comment and this ledger. No dependency, CI behaviour or mobile code changed (the pipeline change is a comment). Reviewed by this agent; `code-review` ran as Claude Code's built-in skill in a forked context. No independent human review is claimed.
+
+| Skill | Outcome | Limits |
+|---|---|---|
+| Code review | 7 findings. Fixed: setup-failure results deleted and stale results kept when no test reaches `RunAsync`, unlogged `BeginRun` failure, timing-based concurrency test (all under [R75](#r75)); stale counts in this ledger; pre-existing failed-token reuse ([R76](#r76)). Accepted and documented: messageless results fall back to Allure's built-in categories ([R72](#r72)). | – |
+| Test review | Fixed: the reporter contract suite now calls `AddParameter(..., excludeFromHistory: true)` for every reporter. Optional (P4, no R-number): `TestRunner`'s excluded timing parameters, the base classes' Setup/Teardown steps and the fixtures' run start are checked only by headed runs, because `Framework.Reporter` is process-wide; the R75 concurrency test's 50 ms window (see R75). 39 affected unit tests and a fresh headed 15/15 run passed. | Mutation checks only for the new tests named in each item. |
+| Coverage review | Measured with coverlet (`IncludeTestAssembly`), unit (304 passed, 2 broker skips) + headed app run (15/15). Changed lines covered: `RunStart` 11/11, `BookingCleanup` 12/12 (branches 14/14), `CleanupAuth` 7/7 (8/8), `ApiTestBase` 14/14 (6/6), `UiTestBase` 10/10, `AllureTestReporter` 6/6, `TestRunner` 4/4, fixtures 3/3, `Framework` 6/9. Uncovered: `Framework.cs:73-75`, the logging-only warning callback; the behaviour it serves is tested in `RunStartTests`. | Branch counts merged across the two runs by taking the higher count per line. |
+| Documentation review | Fixed: `docs/DIAGRAMS.md` cleanup row (token refresh, error statuses) and the `docs/ARCHITECTURE.md` run-start flow; ledger counts (with code review). README, CHANGELOG, pipeline comment and XML comments match the code. | – |
+| Test modernization | No outdated usage. Checked 2026-12-03: Allure [test identifiers](https://allurereport.org/docs/how-it-works-test-identifiers/) and [allure-csharp #414](https://github.com/allure-framework/allure-csharp/pull/414) (excluded parameters), [categories file](https://allurereport.org/docs/how-it-works-categories-file/) / [categories](https://allurereport.org/docs/categories/), [Allure.Xunit 2.15.0](https://www.nuget.org/packages/allure.xunit) (latest for xUnit v2), [Allure.Xunit.v3](https://www.nuget.org/packages/Allure.Xunit.v3/) (3.0.0-preview.1 only). CI uses `allure-commandline` 2.46.1, which reads `categories.json`. Optional: Allure 3 ignores `categories.json` ([migration guide](https://allurereport.org/docs/v3/migrate/)); move the rules to its config if CI ever adopts Allure 3. | Search summaries; pages not all fetched in full. |
+| Security review | No vulnerability found. The built-in skill's embedded diff covered the branch's committed changes vs `main`, so the staged diff was reviewed manually against its categories: new log lines carry endpoint and status only (no cookie or token); the warning is redacted; token refresh is limited to one retry on 401/403 to the same client (R64 redirect controls unchanged); results deletion is limited to the configured Allure folder; test tokens are fake. No dependency manifests changed, so the earlier NuGet audit is not rerun. | No dynamic testing; Azure artifact access/retention remains R65. |
+
+</details>
+
+## Allure report check — 2026-12-03
+
+<details open>
+<summary>Show or hide this section</summary>
+
+Owner asked to check that the Allure report generates correctly with correct data. Scope: a fresh headed Chromium Release run of `Tests/Tests.csproj` on `docs/verify-r58-r61-r68` at `287a4d5` (framework code as `main` `1603f09`), results collected as CI does (with `categories.json`), report built with the Allure 2.33.0 CLI. Not one of the six review skills; no source file changed.
+
+| Check | Result |
+|---|---|
+| Generation | Report generated without errors. |
+| Counts and statuses | 15 results for 15 TRX results; all passed in both; summary 15/15. |
+| Names, suites and tags | Every result has the framework's parentSuite/suite/subSuite (Suites tab: UI Web 8, API 7), tags, host and thread; browser in UI names; theory cases keep their arguments. |
+| Steps | Present and passed (1–4 per test). |
+| History | **Defect, [R71](#r71):** `historyId` changes every run. |
+| Categories | **Defect, [R72](#r72):** both categories contain all tests; built-in failure triage is lost. |
+| Durations | **Observation, [R73](#r73):** Allure time includes class setup/teardown (up to 9.9× the body time). |
+| API cleanup | **Observation, [R74](#r74):** a cleanup DELETE ended with 403 after a timeout and retry, logged only at Info. |
+| Environment / executor | Both widgets are empty; no `environment.properties` or `executor.json` is written. Optional, not logged as a finding. |
+
+**Follow-up (same day):** owner asked to fix all four; R71–R74 are fixed and verified locally (see each item), not yet committed. The ledger now has separate open and blocked/pending tables, and collapsible sections.
+
+**Follow-up — R75:** the owner then saw an empty report. Test discovery (`--list-tests`, IDE test explorers) clears the results folder, logged as [R75](#r75). A full run through `scripts/unix/run_all_tests_gen_report.sh` produced 15 results and a working single-file report (`allure generate --single-file`).
+
+**Closure:** R71–R75 closed on 2026-12-03 after local verification at the owner's request, before being committed. Counts: **76 findings: 70 closed, 0 open, 3 mobile-blocked, 2 implemented with verification pending (R36, R65), 1 not reproduced (R68).**
+
+**Limits:** the hosted CI `allure-report` artifact wasn't opened (artifact download is blocked from this machine, as for R66), so CI behaviour is inferred from identical code and CI's results collection. Failed and broken categorisation used synthetic copies of real results, not real failures.
+
+</details>
+
 ## Docker verification — 2026-12-03
+
+<details open>
+<summary>Show or hide this section</summary>
 
 Owner asked to verify implemented-but-unverified items using Docker, now available locally. Scope: `main` at `1603f09` (after PRs #45/#46), Docker Desktop 4.19.0 / Engine 23.0.5 on macOS 27.2.1. This was runtime verification only (R66 used the hosted build's logs); no review skill was run and no source file changed.
 
@@ -113,7 +188,12 @@ Owner asked to verify implemented-but-unverified items using Docker, now availab
 
 **Limits:** no second physical host for R61 (the LAN-address check from the same host stands in for it); no new hosted CI run was triggered (R66 used the existing run 170). Docker Desktop's VM first had to be fully restarted: it had stopped earlier in the day after a boot that stalled after mounting its disk. Docker Desktop 4.19.0 is old for this macOS version, so updating it is advisable; that is an environment note, not a framework finding. Counts: **70 findings: 64 closed, 1 open (R68), 3 mobile-blocked, 2 implemented with verification pending (R36, R65).**
 
+</details>
+
 ## Commit-specific six-skill review — 2026-12-03 (architecture follow-ups)
+
+<details open>
+<summary>Show or hide this section</summary>
 
 Scope: exact staged changes on `feat/architecture-review-followups`, based on `9677fe1`: suite-owned configuration, checkout facade, configure-once guard, retention error handling, shared diagnostic body formatting, seven new unit cases, documentation and active/closed review tables. A formatter-only change to KafkaCleanupTests is included. No mobile code, dependency versions or CI behavior changed. Reviewed by this agent using all six skills; no independent/subagent review is claimed.
 
@@ -165,7 +245,12 @@ Final pre-commit checks: `dotnet format TestAutomationPlatform.slnx --no-restore
 
 Review fixes were revisited after staging: documentation changes clarify existing code behavior; the Kafka initializer formatter only splits assignments onto separate lines, so matching execution evidence is reused. No new R-number was warranted: documentation follow-ups belong to R34/R60/R70, remaining formatter/permission test limits to R67/R69. Counts remain 70 total, 61 closed, 1 open, 3 mobile-blocked and 5 verification-pending. Closure entries for the five implemented follow-ups refer to this commit without inventing its hash.
 
+</details>
+
 ## Verification-pending checkpoint — 2026-12-03
+
+<details open>
+<summary>Show or hide this section</summary>
 
 Owner subsequently asked to leave the external verification pending. No external service was provisioned and none of the five pending items was closed.
 
@@ -179,7 +264,12 @@ Owner subsequently asked to leave the external verification pending. No external
 
 Fresh selected unit verification: **44 passed, 1 broker-dependent skip**, TRX under `/private/tmp/pending-review-verification`. Restricted expected-failure TRX and verified zero-attachment Allure copy are under `/private/tmp/pending-review-restricted`. Normal checkout restoration passed 1/1. Hosted evidence came from GitHub read-only check-runs for 9677fe1; [Azure build 168](https://dev.azure.com/ravs7880010/62fe7963-9a8f-4454-80d3-c17559db00f5/_build/results?buildId=168) API returned sign-in HTML, and computer use was not approved for Chrome. No Azure content/access/retention claim is made. Earlier summaries remain historical.
 
+</details>
+
 ## Architecture implementation — 2026-12-03
+
+<details open>
+<summary>Show or hide this section</summary>
 
 - **Scope / authorization:** `feat/architecture-review-followups`, based on `9677fe1`; includes the review-ledger changes already present before branching. Owner requested implementation of R34/R60/R70/R69 and explicitly included R67/R68. Owner authorized native .NET tests and coverage for this branch. Mobile remains deferred. At this implementation checkpoint no commit or push had been requested; the later commit-specific review above records the commit request.
 - **Code-review outcome:** R34, R60, R67, R69 and R70 implemented and locally verified, closed in the working tree with evidence in each item. R60 remains a bounded pilot; broader adoption is optional. R68 investigated on the branch and unmodified base; currently not reproduced, no claimed fix. Existing hosted-service checks (R36/R58/R61/R65/R66) remain unchanged. This task is not a six-skill pre-commit gate.
@@ -189,7 +279,12 @@ Fresh selected unit verification: **44 passed, 1 broker-dependent skip**, TRX un
 - **R68 comparison:** In an isolated `git archive` of base `9677fe1` at `/private/tmp/architecture-review-baseline-9677fe1`, `dotnet test Tests/Unit/Tests.Unit.csproj --collect 'XPlat Code Coverage' --blame-hang-timeout 45s --blame-hang-dump-type mini --results-directory /private/tmp/architecture-review-baseline-coverage -m:1 -nr:false` completed **281 passed, 2 skipped**. Earlier branch runs with and without the blame collector each completed **287 passed, 2 skipped** before the seventh new unit case. No hang dump exists because no run hung. No hosted CI verification or broker provisioning performed.
 - **Current counts:** **70 findings: 61 closed, 1 open (R68), 3 mobile-blocked, 5 implemented with verification pending.** Earlier dated summaries retain their historical counts. No new finding ID was needed for this implementation task.
 
+</details>
+
 ## Architectural follow-up — 2026-12-03
+
+<details open>
+<summary>Show or hide this section</summary>
 
 ### Requested architectural review comments
 
@@ -218,7 +313,12 @@ Owner requested these comments be retained on 2026-12-03, including file logging
 - **Acceptance:** Chosen contract is explicit: either reject a second configuration after initialization, or verify independent run instances cannot share stale publishers/loggers/settings and dispose only their owned resources. Preserve current session isolation and report output. No runtime verification performed.
 - **Primary guidance:** [Microsoft DI guidelines](https://learn.microsoft.com/en-us/dotnet/core/extensions/dependency-injection/guidelines) advises avoiding static service access and defining disposal through service lifetimes. Applying that guidance to this repository is an architectural judgment, not evidence that its current process-scoped design fails.
 
+</details>
+
 ## Additional code review — 2026-12-03
+
+<details open>
+<summary>Show or hide this section</summary>
 
 - **Scope:** Clean working tree at `9677fe1`; targeted repository inspection of the recently merged run logging, logger composition, HTTP adapters, shared test runner, project dependencies and CI wiring. This was a code review, not a fresh six-skill commit gate or exhaustive repository audit.
 - **Outcome:** One new confirmed error-path defect, R69. Existing R67/R68 and verification-pending items remain unchanged; the local coverage hang recorded in R68 has not been established on Linux CI.
@@ -236,7 +336,12 @@ Owner requested these comments be retained on 2026-12-03, including file logging
 - **Proposed action:** Treat retention as best effort separately from writer creation; handle expected access/enumeration failures, warn once, and still attempt to create the current log. Preserve the existing fallback when writer creation itself fails.
 - **Acceptance / verification:** With a writable output directory and an old matching file whose deletion fails, the current run still creates its own file and records messages; inaccessible output directories continue to fall back without failing tests. Add an appropriate platform-aware failure-path check when implementing. No runtime reproduction was performed in this review.
 
+</details>
+
 ## Commit-specific six-skill review — 2026-12-03 (R66 run log file)
+
+<details open>
+<summary>Show or hide this section</summary>
 
 Scope: the staged R66 change on `feat/run-log-file` (based on `4486cfd`): `Core/Logging/Files/*`, logging configuration/factory/fallback changes, Elastic's disable message, `Framework.Configure`, the CI `test-logs` artifact, the new tests, the four repository review skills in `.claude/skills/` and all affected docs.
 
@@ -249,11 +354,21 @@ Scope: the staged R66 change on `feat/run-log-file` (based on `4486cfd`): `Core/
 | Test modernization | Sources checked 2026-12-03: [Microsoft.Extensions.Logging providers](https://learn.microsoft.com/dotnet/core/extensions/logging-providers) and the [10.0 package](https://www.nuget.org/packages/Microsoft.Extensions.Logging/10.0.0) list no general file provider (only the Azure App Service one), so a small in-house decorator without a new dependency is reasonable. [xUnit v3 capturing output](https://xunit.net/docs/capturing-output) brings back opt-in `[CaptureConsole]`; that would also put console lines in test results, but the earlier review found Allure's xUnit docs exclude v3, so no migration is proposed. | Optional; no new finding beyond the existing runner constraint. |
 | Security review | The built-in `security-review` skill could not run: it diffs `origin/HEAD...`, which isn't set in this clone and wouldn't include uncommitted changes. Performed manually on the staged diff with the same scope. Trust boundaries: local files under a configured folder (config/env are trusted inputs), CI artifact publication. Checked: redaction of messages and metadata (tests), log injection per the [OWASP Logging Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html) (CR/LF/NEL/U+2028/U+2029 continue indented, tested), retention deletes only `<project>-<digits>-<digits>-<digits>.log` (tested), publication gated by `publishWebDiagnostics`. Documented in SECURITY: default file permissions, stack traces with local paths, restricted mode doesn't stop text logs. | Other control characters (e.g. ANSI escapes) are not neutralized: low risk for local test logs, not changed. Effective Azure artifact access/retention not checked (as R65). Owner granted an exception on 2026-12-03 for the manual security review instead of the built-in skill run. |
 
+</details>
+
 ## Mobile work status — 2026-11-18
+
+<details open>
+<summary>Show or hide this section</summary>
 
 At the user's request, **R16, R32 and R33 are Blocked (mobile work deferred)** until mobile work is resumed. Their existing implementations and verification history remain recorded. Closed mobile findings remain closed; shared web/API adapter findings remain active. This is a review-tracking update; pipeline scheduling/configuration is unchanged.
 
+</details>
+
 ## Earlier adapter review scope and validation — 2026-11-18
+
+<details open>
+<summary>Show or hide this section</summary>
 
 - **Comparison:** `d8d9aee` (last local commit in the November 16 session) to `a45b1d7` (current main at review time), plus working-tree inspection. The reflog confirms the checkout was pulled forward from the earlier main on November 18. The working tree was clean at review time.
 - **Change scale:** 64 subsequent commits; 216 changed files; 6,348 additions and 1,055 deletions. The solution expanded from 5 to 17 projects, separating Domain and vendor adapters from Core and adding shared contract/architecture tests.
@@ -262,7 +377,12 @@ At the user's request, **R16, R32 and R33 are Blocked (mobile work deferred)** u
 - **Original static-review limits (before the fixes below):** Tests were not rerun for the initial review. The existing local TRX records 37 passing tests on November 16 and does not validate the newer adapter refactor. No current measured coverage report was available. Verification steps for the new findings are proposed regression checks, not completed executions.
 - **Historical summaries below:** The November 16 snapshots retain their original evidence and are now explicitly labelled historical. R53 reconciles them with the current summary and validation below.
 
+</details>
+
 ## Current status and verification — 2026-11-18
+
+<details open>
+<summary>Show or hide this section</summary>
 
 | State | Findings | Count |
 |---|---|---|
@@ -283,7 +403,12 @@ R49–R53 were fixed and verified in `28b32bf` on `fix/framework-adapter-contrac
 
 **Earlier framework-fix coverage boundary:** No instrumented coverage was collected in that earlier run. UI checks used controlled local pages, HTTP checks used loopback servers, and broker failure checks used interface doubles; this does not claim a fresh external-app, live-broker, mobile or Key Vault integration run. The November 16 37-test result below is historical and does not establish current coverage.
 
+</details>
+
 ## Five-skill repository review — 2026-11-18
+
+<details open>
+<summary>Show or hide this section</summary>
 
 - **Scope:** Revision `8337c0453be7471bdc9ce4067a967cf9a9c14062` plus the working-tree `AGENTS.md` and `docs/CONTRIBUTING.md` pre-commit rules. Inspected implementation, representative scenarios, fixtures, contracts, project/package configuration, CI and documentation using `code-review`, `test-review`, `coverage-review`, `documentation-review` and `test-modernization-skill`. This was a repository review, not just a review of the documentation diff.
 - **Outcome:** Six new findings: R54–R57 are P2, R58–R59 are P3. No new P1 finding was identified in the inspected paths. These are additional failure-path and consistency findings; earlier closed findings remain closed.
@@ -318,7 +443,12 @@ Research date: **2026-11-18**. The current .NET 10 / xUnit v2 / Playwright 1.64.
 
 **Sequence:** (1) fix R54–R57 with focused regression tests; tighten R58 and correct R59; (2) collect coverage including UI contracts with clear provenance; (3) pilot isolated broker execution if Docker CI capacity is available. Larger runner/tool migrations remain conditional on demonstrated compatibility and benefit. No speed or flake reduction is claimed without measurements. Mobile work remains deferred throughout.
 
+</details>
+
 ## R54–R59 implementation and verification — 2026-11-18
+
+<details open>
+<summary>Show or hide this section</summary>
 
 Work continues on **`fix/review-r54-r59`**, created from the latest `origin/main` at `5636b07` after the previous adapter branch was merged. Earlier uncommitted AGENTS/contribution rules and this review ledger were preserved. These fixes were committed in `572cad6`; the subsequent security work is recorded separately below.
 
@@ -331,7 +461,12 @@ Work continues on **`fix/review-r54-r59`**, created from the latest `origin/main
 - **Limits:** No fresh external-application, live-broker, mobile or live Key Vault test run. Docker and a local RabbitMQ executable are unavailable; R58 remains verification pending. Optional CI coverage wiring and an isolated broker fixture remain recommendations, not implemented changes.
 - **Local evidence:** [Summary](../artifacts/review-r54-r59-2026-11-18/summary.json), [framework TRX](../artifacts/review-r54-r59-2026-11-18/review-r54-r59.trx), [unit coverage](../artifacts/review-r54-r59-2026-11-18/coverage.cobertura.xml), [final UI contract TRX](../artifacts/review-r54-r59-2026-11-18/review-ui-r54-r59.trx). Generated artifacts are ignored by Git; the tracked ledger records their scope and results for readers without local artifacts.
 
+</details>
+
 ## Commit-specific five-skill review — 2026-11-18 (`572cad6`)
+
+<details open>
+<summary>Show or hide this section</summary>
 
 Scope: the staged R54–R59 fixes, regression tests, documentation/review ledger and new AGENTS pre-commit rule on `fix/review-r54-r59`, based on `5636b07`. All five skills were applied to the staged diff and relevant callers/configuration. Earlier repository review conclusions were rechecked rather than treated as a substitute for this review.
 
@@ -347,7 +482,12 @@ Scope: the staged R54–R59 fixes, regression tests, documentation/review ledger
 
 Modernization sources checked live for this commit: [Selenium computed accessibility properties](https://www.selenium.dev/selenium/docs/api/dotnet/webdriver/OpenQA.Selenium.WebElement.html), [Playwright checked-state/actionability semantics](https://playwright.dev/dotnet/docs/api/class-locator#locator-check), and [Allure xUnit compatibility](https://allurereport.org/docs/xunit/). These support the incremental changes and retaining xUnit v2/runner 2.8.2 while Allure's current documentation excludes v3. No dependency upgrade or broader migration was proposed or performed. The earlier modernization matrix records effort, prerequisites, acceptance criteria and pilot stop conditions.
 
+</details>
+
 ## Security review — 2026-11-18
+
+<details open>
+<summary>Show or hide this section</summary>
 
 - **Skill / scope:** `security-review`, revision `758bab4045b74f99e3fb74841cd337eb787080e5` on `docs/facade-design-review`, plus current AGENTS/contribution/review-ledger changes. Inspected relevant settings and secret providers, HTTP/UI and logging/reporting adapters, database/broker helpers, run scripts, package manifests/restore assets and pipeline configuration. Assets include service credentials, test data, source, CI identities and diagnostic artifacts. Boundaries include the developer host/network, application endpoints and redirect destinations, logging backend and CI artifact readers.
 - **Outcome:** R61–R64 are new P2 security gaps supported by code/configuration and primary documentation; R65 is a P3 optional hardening recommendation. No new P1 finding was identified in the inspected scope. Exposure depends on the prerequisites in each finding; no actual credential theft or externally exposed running deployment was demonstrated. No source, tests, pipeline or infrastructure were modified by this review.
@@ -369,7 +509,12 @@ Modernization sources checked live for this commit: [Selenium computed accessibi
 | CI permissions and artifact governance; applicable to hosted runs | YAML checkout, execution and publication steps only | Remote permission/fork/retention settings not verified. R65 records the artifact-policy recommendation without alleging public artifact access. |
 | Server-side authentication, browser security headers and application authorization | This repository is a test client/framework, not the application server | Not applicable as framework implementation requirements; application-under-test assessment requires separate scope. |
 
+</details>
+
 ## Security fixes and verification — 2026-11-18
+
+<details open>
+<summary>Show or hide this section</summary>
 
 - **Branch / scope:** `fix/security-r61-r65`, created from latest `origin/main` at `758bab4`. The uncommitted six-skill/ledger rules and R60 facade recommendation were carried over. R60 is still open; this pass addresses R61–R65 and does not resume mobile work. The security fixes were committed in `3b2d62a` and merged into main in `c788c61`.
 - **Implementation:** Local development port bindings are explicit loopback; remote Elastic connections require HTTPS; HTTP redirects are returned without network replay; framework diagnostics are redacted at sinks/report/error boundaries; sensitive web captures and web CI publishing can be suppressed independently. [Security controls](SECURITY.md) documents intentional behavior changes, scope and operational prerequisites.
@@ -379,7 +524,12 @@ Modernization sources checked live for this commit: [Selenium computed accessibi
 - **Status / limits:** R62/R63/R64 are closed with the stated local verification. R61 and R65 are implemented with environment verification pending (Docker connectivity and effective Azure publication/access/retention). R36/R58 remain pending and R16/R32/R33 remain blocked. No real secret, external application security probe, live broker/vault test or mobile run was used. No new coverage measurement was collected; the earlier NuGet audit is historical evidence, not rerun here. The first harness restore was stalled by sandbox network lookup and superseded by a successful dependency-cache restore; initial missing import/build errors were corrected before the passing build.
 - **Local evidence:** [Summary](../artifacts/security-fixes-2026-11-18/summary.json), [UI contract TRX](../artifacts/security-fixes-2026-11-18/security-ui-r61-r65.trx), [controlled policy results](../artifacts/security-fixes-2026-11-18/policy-results.json). [Final framework TRX](../artifacts/security-fixes-2026-11-18/security-final-r61-r65.trx); artifacts are ignored by Git.
 
+</details>
+
 ## Commit-specific six-skill review — 2026-11-18 (security fixes)
+
+<details open>
+<summary>Show or hide this section</summary>
 
 **Scope:** Exact staged security changes on `fix/security-r61-r65`, based on `758bab4`, including code, tests, Docker/Azure configuration, security guidance, six-skill review rules and the ledger. Each skill's workflow was applied; earlier repository reviews were not treated as the commit review. Subsequent settings/test/ledger edits were rechecked before committing.
 
@@ -408,7 +558,12 @@ Modernization sources checked live for this commit: [Selenium computed accessibi
 
 **Sequence / stop conditions:** Commit the locally verified fixes and their limits; complete R61's Docker and R65's Azure acceptance checks when those environments are available. Preserve the current policy if a proposed expansion cannot prove credential isolation, capture suppression and trustworthy test failures. No broader modernization or mobile work is authorized by this review.
 
+</details>
+
 ## Commit-specific six-skill review — 2026-11-18 (AAA comments)
+
+<details open>
+<summary>Show or hide this section</summary>
 
 **Scope:** Staged changes against `c788c61` on `main`: Arrange, Act and Assert comments in all **177 test methods across 52 C# files**, plus this ledger update. Reviewed the staged diff and relevant test bodies, web/mobile/API bases, browser fixture, shared contract fixtures, project/package/build files, solution filter and CI suite/coverage wiring. No executable code, assertion, test name, test data, dependency or pipeline changes are intended. Combined action/assertion expressions retain an explicit `Act & Assert` label; intermediate checks and cleanup are identified without moving statements.
 
@@ -447,7 +602,12 @@ Modernization sources checked live for this commit: [Selenium computed accessibi
 
 **Verification and residual state:** Static C# syntax/token and annotation checks passed for 177 methods in 52 files; whitespace checks passed. `dotnet format TestAutomationPlatform.slnx --no-restore --include Tests` completed successfully (the initial sandbox attempt could not bind its build-host pipe; the permitted retry succeeded). Final staged consistency checks confirm the same comments-only C# scope and valid ledger links, IDs and counts. No tests were executed for this comment-only change, and prior test passes are not presented as a fresh run. Native xUnit/coverage execution is unnecessary for unchanged code and was not substituted with browser checks. No new R-number is warranted: **65 total findings, 57 closed, 1 open (R60), 3 mobile-blocked and 4 verification-pending**, unchanged by this review.
 
+</details>
+
 ## Historical status snapshot — 2026-11-16
+
+<details open>
+<summary>Show or hide this section</summary>
 
 | State | Findings | Count |
 |---|---|---|
@@ -466,7 +626,12 @@ Fixes and hosted CI jobs are committed in `5cdb42c` on `fix/review-p1-p2`; no PR
 
 **Harness setup:** The first native test attempt was blocked by sandbox socket restrictions; the authorized retry outside the sandbox passed. The first browser harness attempt had missing Allure metadata; after adding the required fullName, the rerun passed. Neither setup failure was a product assertion failure.
 
+</details>
+
 ## Historical coverage snapshot — 2026-11-16
+
+<details open>
+<summary>Show or hide this section</summary>
 
 A TRX report now records 37 passing framework tests, and targeted harness evidence is available above. No Cobertura, OpenCover, or LCOV data was collected, so measured line/branch coverage remains unavailable. Passing results apply only to the stated execution scope.
 
@@ -482,7 +647,12 @@ A TRX report now records 37 passing framework tests, and targeted harness eviden
 
 ---
 
+</details>
+
 ## Plug-and-play roadmap
+
+<details open>
+<summary>Show or hide this section</summary>
 
 Goal (owner, 2026-11-17): every external library replaceable, plug and play. Direction: **`Core` holds contracts and the engine with no vendor packages; each library sits in its own adapter project under `Core/<Area>/<Vendor>/`; one composition root picks adapters from a `Providers` configuration section; every contract has a second implementation and a shared contract test suite.** xUnit stays the host and `Microsoft.Extensions.*` are accepted platform dependencies (R43, R48). Each phase keeps all tests green and ships as its own PR.
 
@@ -499,7 +669,12 @@ Goal (owner, 2026-11-17): every external library replaceable, plug and play. Dir
 
 ---
 
+</details>
+
 ## P1: Fix soon
+
+<details open>
+<summary>Show or hide this section</summary>
 
 <a id="r24"></a>
 ### R24. Elastic probe bypasses TLS verification
@@ -537,7 +712,12 @@ Goal (owner, 2026-11-17): every external library replaceable, plug and play. Dir
 
 ---
 
+</details>
+
 ## P2: Should do
+
+<details open>
+<summary>Show or hide this section</summary>
 
 <a id="r61"></a>
 ### R61. Local logging stack publishes unauthenticated ports beyond loopback
@@ -594,7 +774,6 @@ Goal (owner, 2026-11-17): every external library replaceable, plug and play. Dir
 - **Acceptance / verification:** Shared HTTP contracts using two controlled local origins should verify that synthetic Cookie/Authorization/custom secret headers never reach an unauthorized destination. Cover same-origin redirects, loops and any supported method/body replay. Do not probe public demo targets for this behavior.
 - **Primary references:** [.NET 10 AllowAutoRedirect remarks](https://learn.microsoft.com/en-us/dotnet/api/system.net.http.httpclienthandler.allowautoredirect?view=net-10.0), [Playwright FetchAsync header/redirect options](https://playwright.dev/dotnet/docs/api/class-apirequestcontext#api-request-context-fetch). The documented Playwright options predate installed version 1.64.1.
 
-
 <a id="r54"></a>
 ### R54. Database setup and disposal failures can leak connections
 
@@ -641,7 +820,6 @@ Goal (owner, 2026-11-17): every external library replaceable, plug and play. Dir
 - **Fix:** Choose and document one resolution policy, apply it consistently in both factories/transports, and retain absolute-URL handling.
 - **Reference:** [Playwright base URL resolution](https://playwright.dev/dotnet/docs/api/class-apirequest#api-request-new-context) explicitly distinguishes a path base with and without a trailing slash.
 - **Verify:** Extend loopback contracts with trailing/non-trailing path bases and relative/root-relative/absolute endpoints; assert identical server-observed request paths for both providers.
-
 
 <a id="r49"></a>
 ### R49. Selenium silently chooses among ambiguous element matches
@@ -799,7 +977,35 @@ Goal (owner, 2026-11-17): every external library replaceable, plug and play. Dir
 
 ---
 
+<a id="r75"></a>
+### R75. Test discovery deletes the previous run's Allure results
+
+- **Status:** Closed, 2026-12-03, after local verification; committed in `8441653` on `docs/allure-report-findings`. `Framework.Configure` no longer calls `BeginRun`. A new internal `RunStart` begins the run once, under a lock, and `Framework.BeginRunOnce()` is called at the start of `TestRunner.RunAsync`; every web, API and mobile test goes through it. Docs updated (README, ITestReporter/AllureTestReporter comments, pipeline comment). **Verification:** 4 new `RunStartTests` (once only; reporter resolved once; concurrent callers wait until clearing has finished; a failing `BeginRun` fails only the first caller) all fail with the guard removed; 301 unit tests pass. With 15 results plus a planted stale file in the Release results folder, `--list-tests` left all 16 in place; the next headed run passed 15/15, removed the stale file and kept all 15 new results (tests run in parallel). The CI solution builds with warnings as errors.
+- **Pre-commit review follow-up — 2026-12-03 (`code-review`, `test-review`):** clearing on the first `RunAsync` alone could delete results of tests that fail in setup (fixture or `InitializeAsync`) and never reach `RunAsync`, and left stale results when no test reached it; a `BeginRun` error failed the first test unlogged; the concurrency test relied on a fixed delay. Fixed: `BrowserFixture.InitializeAsync`, the `ApiFixture` constructor and the `UiTestBase`/`ApiTestBase` constructors also call `Framework.BeginRunOnce()`; `RunStart` catches a `BeginRun` failure and reports it (Framework logs a redacted `[Report]` warning to the console and run log); the concurrency test waits until every caller has started (`CountdownEvent`) before observing. **Verification:** with `BROWSER=no-such-browser`, a full run kept all 8 setup-failed UI results next to the 7 passed API results and removed a planted stale file; a UI-only run (no test reached `RunAsync`) also removed it; the setup failures land in "Broken tests (setup, data, framework)". 304 unit tests pass; the concurrency test fails with the lock removed. Residual (optional, P4): the concurrency test still observes over a 50 ms window, so a loaded agent could miss a regression (it can't fail spuriously).
+- **Found:** 2026-12-03, confirmed defect, while investigating the owner's report of an empty Allure report ("unknown – unknown", 0 test cases) on `docs/allure-report-findings`, based on `287a4d5`.
+- **Where:** `Core/Composition/Framework.cs:99` (`reporter.BeginRun()` in `ConfigureRun`), which runs from each test project's module initializer; `Core/Reporting/Allure/AllureTestReporter.cs:10` (`CleanupResultDirectory`).
+- **Problem:** the results folder is cleared when the framework is configured, and that also happens when tests are only discovered, not run. IDE test explorers such as VS Code's Testing panel discover tests in the background after builds, so they silently empty `Tests/bin/<Configuration>/net10.0/allure-results`. Serving that folder, as the README Quick Start suggests (`allure serve Tests/bin/Debug/net10.0/allure-results`), then gives an empty report. The run scripts aren't affected, because they copy the results to `./allure-results` straight after the run. CI isn't affected either, because it copies straight after each `dotnet test`. This is the same discovery side effect R66 avoided for the run log by opening it on first use.
+- **Evidence:** `Tests/bin/Debug/net10.0/allure-results` held 0 results. With 3 files in the Release results folder, `dotnet test Tests/Tests.csproj -c Release --no-build --list-tests` (15 tests listed, none run) left 0 files.
+- **Fix:** clear the results once, when the first test actually starts (e.g. a thread-safe once-only call at the start of `TestRunner.RunAsync`), not when the framework is configured. Then discovery leaves the previous run's results alone, and every real run still starts clean. Consider also pointing the README's Quick Start at the scripts' `./allure-results`.
+- **Verify:** `--list-tests` leaves an existing results folder unchanged; a real run still removes the previous run's results before writing its own, including with tests running in parallel; a unit test covers the once-only behaviour.
+
+<a id="r71"></a>
+### R71. Allure historyId changes every run, so per-test history and retries are lost
+
+- **Status:** Closed, 2026-12-03, after local verification; committed in `8441653` on `docs/allure-report-findings`. `ITestReporter.AddParameter` takes `excludeFromHistory`; the Allure reporter sets Allure's `excluded` flag; `TestRunner` passes it for the three timing parameters. **Verification:** new `AllureTestReporterTests` (excluded flag set only when requested; `IdFunctions.CreateHistoryId` equal for different timings, different for another browser) fail with the flag forced off. Two headed web + API runs: 15/15 passed each time and all 15 `historyId`s were identical across the runs; timing parameters are `excluded`, `browser` is not.
+- **Found:** Confirmed defect. Found 2026-12-03 by an owner-requested Allure report check (not one of the six review skills) on `docs/verify-r58-r61-r68` at `287a4d5` (Core code identical to `main` `1603f09`): headed Chromium, Release, `Tests/Tests.csproj` 15/15 passed, Allure 2.33.0 CLI, Allure.Net.Commons/Allure.Xunit 2.15.0.
+- **Where:** `Core/Testing/TestRunner.cs:83-85` (`AddTiming`), through `Core/Reporting/Allure/AllureTestReporter.cs` `AddParameter`.
+- **Problem:** every test gets `Start Time`, `End Time` and `Duration (s)` as Allure parameters. Allure.Net.Commons builds `historyId` from the full name plus all non-excluded parameter values, so a test's `historyId` differs on every run. The report matches results across runs by `historyId`. Each test's History tab, retries, flaky marking and "new failed/passed" information therefore never link to earlier runs. This includes CI, which carries `history/` over from the latest `main` build. Aggregate trend charts still work, because they use counts.
+- **Evidence:** `Ping_Should_Return201` and both `Login_Should_ShowError_When_CredentialsInvalid` cases were run twice. With the timing parameters, all three `historyId`s changed between runs; a diff of the full result JSON shows only the timing values (plus start/stop/uuid) differ. With the three `AddParameter` calls temporarily commented out, all three `historyId`s were identical across two runs. The change was reverted (`git status` clean).
+- **Fix:** add the timing parameters with Allure's `excluded: true` flag. The flag is documented for "timestamps, random values, and other values that may change across runs by design". That needs an exclusion option on `ITestReporter.AddParameter`, or a separate timing method, implemented by the Allure reporter and ignored by others. Alternatively, drop the parameters, since Allure already shows start, stop and duration.
+- **Verify:** two consecutive runs give identical `historyId`s for the same test and parameter set while the timing values are still displayed. A unit test asserts the Allure reporter marks these parameters excluded. After two CI builds on `main`, the report's History tab shows the previous result.
+
+</details>
+
 ## P3: Good practice
+
+<details open>
+<summary>Show or hide this section</summary>
 
 <a id="r68"></a>
 ### R68. Messaging unit tests hang when coverage is collected locally
@@ -843,7 +1049,6 @@ Goal (owner, 2026-11-17): every external library replaceable, plug and play. Dir
 - **Acceptance / verification:** An authorized controlled run with synthetic sensitive data should show that the selected policy excludes/masks it, normal failures retain the intended artifacts and owned browsers clean up. Record actual artifact access/retention settings separately. No such run or permission change was performed in this review; mobile work stays deferred.
 - **Primary references:** [Playwright trace contents](https://playwright.dev/dotnet/docs/trace-viewer#network), [OWASP logging data exclusions](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html#data-to-exclude).
 
-
 <a id="r60"></a>
 ### R60. Move scenario orchestration from page objects to a facade workflow API
 
@@ -857,7 +1062,6 @@ Goal (owner, 2026-11-17): every external library replaceable, plug and play. Dir
 - **Design rationale / alternatives:** A facade supplies a simpler interface over collaborating objects; page objects encapsulate UI mechanics. These responsibilities can coexist, so deleting all page objects is not an acceptance criterion. Compare the pilot with keeping the current small scenario or extracting a narrow helper. Avoid one application-wide facade that accumulates every feature, and keep lower-level page access available for tests specifically checking an intermediate UI state. References checked 2026-11-18: [Facade intent and tradeoffs](https://refactoring.guru/design-patterns/facade), [Fowler on Page Object responsibilities and layering](https://martinfowler.com/bliki/PageObject.html).
 - **Migration / effort:** Small–medium pilot: introduce one checkout facade, migrate the successful checkout scenario and compare readability, repeated workflow code, assertion visibility and failure diagnostics. Broader adoption depends on that comparison. Do not change mobile tests while R16/R32/R33 are deferred.
 - **Acceptance / verification:** The migrated scenario expresses business intent without constructing the intermediate checkout pages. Existing cart/content and order-completion assertions remain meaningful; intermediate checkpoints remain possible. Run it through both configured web adapters when authorized, and verify a controlled failure retains useful report steps and artifacts. Reject or revise the pilot if it hides assertions, changes tested behavior, weakens isolation, or merely relocates an equally complex navigation script without a useful API. Record actual results before closing this finding; no tests were run for this documentation addition.
-
 
 <a id="r58"></a>
 ### R58. RabbitMQ queue-removal test accepts unrelated exceptions
@@ -882,7 +1086,6 @@ Goal (owner, 2026-11-17): every external library replaceable, plug and play. Dir
 - **Original consequence:** Readers receive conflicting explanations of CI readiness, device selection and the purpose of Selenium in the current framework.
 - **Fix:** Describe mobile CI as configured for scheduled/manual runs with successful hosted verification blocked/deferred (R16/R32/R33); explain automatic device selection with optional explicit UDID; describe Selenium as the optional web adapter and shared WebDriver basis for Appium. Correcting prose does not resume mobile work or reopen R29/R30.
 - **Verify:** Trace replacement text to the pipeline, shared configuration and adapter references; check affected links and remove contradictory current-state claims while preserving dated historical evidence.
-
 
 <a id="r53"></a>
 ### R53. Top-level review status and validation summaries are stale
@@ -1102,7 +1305,24 @@ Goal (owner, 2026-11-17): every external library replaceable, plug and play. Dir
 
 ---
 
+<a id="r72"></a>
+### R72. Allure categories match every test and replace failure triage
+
+- **Status:** Closed, 2026-12-03, after local verification; committed in `8441653` on `docs/allure-report-findings`. `allure-categories.json` now has four non-overlapping failure categories built from one shared pattern list: Timeouts and waits, HTTP and network errors, Assertion failures (failed), Broken tests (broken). README updated. **Verification:** a passing 15-test run has no categories; 11 synthetic failed/broken results each landed in exactly the expected category, including a UI message whose stack trace contains the word `timeout` and a `FileNotFoundException`, which the first drafts misfiled; a real forced timeout (TodoMvc base URL set to a missing page) was categorised as "Timeouts and waits" with its screenshot and trace; a real invalid-URL navigation failure was categorised as "Assertion failures".
+- **Pre-commit review follow-up — 2026-12-03 (`code-review`):** a result with no failure message matches no custom category (Allure applies `messageRegex` only to results with a message). Checked with synthetic results: such a failed or broken result falls back to Allure's built-in "Product defects" or "Test defects". Accepted and documented in README rather than changing the rules.
+- **Found:** Confirmed defect. Found 2026-12-03 by an owner-requested Allure report check (not one of the six review skills) on `docs/verify-r58-r61-r68` at `287a4d5` (Core code identical to `main` `1603f09`): headed Chromium, Release, `Tests/Tests.csproj` 15/15 passed, Allure 2.33.0 CLI, Allure.Net.Commons/Allure.Xunit 2.15.0.
+- **Where:** `allure-categories.json`; copied as `categories.json` by `azure-pipelines.yml` ("Collect Allure Results"), `scripts/unix/_run_playwright_tests.sh:60`, `scripts/windows/_run_playwright_tests.bat:58` and `scripts/unix/run_mobile_ci.sh:47`. Described in `README.md:352`.
+- **Problem:** both categories use `matchedLabels`, which Allure does not support. Allure 2.33's `Category` model has only `matchedStatuses`, `messageRegex`, `traceRegex` and `flaky`, so the field is ignored and each category matches every result. Categories are also Allure's failure-triage feature, and a custom file replaces the built-in "Product defects" (failed) and "Test defects" (broken) groups.
+- **Evidence:** the generated report lists 15 tests under "UI Tests" and the same 15 under "API Tests", although only 8 are UI. A copy of the results with one synthetic failed and one synthetic broken API result produced the same 17 tests in both categories, with no "Product defects" or "Test defects" entry.
+- **Fix:** UI/API grouping already comes from the `parentSuite` labels (Suites tab: UI Web 8, API 7), so use categories for failure classes instead. Use `matchedStatuses` plus message/trace patterns, e.g. assertion failures, timeouts/locator waits, HTTP/network errors and broken setup, then a final failed/broken catch-all. Update the README description to match.
+- **Verify:** a passing run shows no categories. Synthetic or controlled failed and broken results land only in their intended category, with nothing double-counted.
+
+</details>
+
 ## P4: Nice to have
+
+<details open>
+<summary>Show or hide this section</summary>
 
 <a id="r67"></a>
 ### R67. Log lines are formatted and redacted twice (run log file + console)
@@ -1201,3 +1421,35 @@ Goal (owner, 2026-11-17): every external library replaceable, plug and play. Dir
 - **Problem:** xUnit discovers and runs tests, so it isn't a plugin like the others, but its types are spread across fixtures and base classes; a later move to xUnit v3 or NUnit would touch more than necessary.
 - **Fix:** keep test bodies on framework APIs only (R39–R42 do most of this); confine xUnit types to attributes, fixtures and base classes, and document xUnit as the accepted host in PLUGIN_ARCHITECTURE (R43).
 - **Verify:** an architecture test lists the only folders allowed to reference `Xunit` besides test attributes.
+
+<a id="r73"></a>
+### R73. Allure test duration includes class setup and teardown
+
+- **Status:** Closed, 2026-12-03, after local verification; committed in `8441653` on `docs/allure-report-findings`. Chosen option: `UiTestBase` and `ApiTestBase` run their `InitializeAsync`/`DisposeAsync` work as `Setup: …` / `Teardown: …` report steps, and README/ARCHITECTURE state that Allure's total includes them while `Duration (s)` is the body. Mobile is unchanged while mobile work is deferred. **Verification:** in the headed run every test had a Setup and a Teardown step, and setup + body + teardown matched the Allure total (e.g. `NewBooking_Should_BeCreated`: 448 ms + 0.773 s + 2,005 ms ≈ 3,369 ms).
+- **Found:** Accuracy observation. Found 2026-12-03 by an owner-requested Allure report check (not one of the six review skills) on `docs/verify-r58-r61-r68` at `287a4d5` (Core code identical to `main` `1603f09`): headed Chromium, Release, `Tests/Tests.csproj` 15/15 passed, Allure 2.33.0 CLI, Allure.Net.Commons/Allure.Xunit 2.15.0.
+- **Where:** Allure.Xunit's test start/stop for classes using `IAsyncLifetime` (`Tests/Infrastructure/ApiTestBase.cs`, `UiTestBase.cs`); compare `Core/Testing/TestRunner.cs` timing.
+- **Problem:** the Allure duration covers constructor, `InitializeAsync` and `DisposeAsync` (browser session setup, API cleanup) as well as the test body. It was 1.0–9.9× the TRX/`TestRunner` duration in this run. `UpdatedBooking_Should_ReplaceAllFields` showed 31.2 s in Allure against 3.1 s for the body, because its cleanup DELETE hit a 27-second network timeout and a retry. The report's timeline, duration trend and slowest-test ordering therefore blame tests for teardown time, while the `Duration (s)` parameter shows the real body time.
+- **Fix:** decide which time the report should show. Options: report setup and cleanup as Allure fixtures (befores/afters) or steps so their time is visible separately; or set the test's stop time when `TestRunner` finishes the body; or document that the Allure duration includes per-test setup and teardown. Coordinate with R71 if the timing parameters change.
+- **Verify:** for a test with slow cleanup, the report separates body time from cleanup time, or the documentation states what the number includes.
+
+<a id="r74"></a>
+### R74. API cleanup treats an unexpected DELETE status as success
+
+- **Status:** Closed, 2026-12-03, after local verification; committed in `8441653` on `docs/allure-report-findings`. New `Domain.Api.RestfulBooker.BookingCleanup`: 2xx/404/405 logged as information, 401/403 retried once with a fresh token, any other final status logged as an error. `ApiTestBase` uses it. **Verification:** 9 new `BookingCleanupTests` cases (expected statuses, token refresh, double rejection, 500) pass; 4 of them fail with the retry and status check disabled. The real runs logged 201 and 405 cleanups at Info with no errors. The original 403 was not reproduced against the live API.
+- **Found:** Minor defect (diagnostics). Found 2026-12-03 by an owner-requested Allure report check (not one of the six review skills) on `docs/verify-r58-r61-r68` at `287a4d5` (Core code identical to `main` `1603f09`): headed Chromium, Release, `Tests/Tests.csproj` 15/15 passed, Allure 2.33.0 CLI, Allure.Net.Commons/Allure.Xunit 2.15.0.
+- **Where:** `Tests/Infrastructure/ApiTestBase.cs:56-64` (`CreateBookingAsync` cleanup).
+- **Problem:** the cleanup logs every DELETE result at Info and never fails or reports a status other than 201/404/405. In this run, booking 5007's cleanup timed out (`read ETIMEDOUT`), was retried, and then got 403. The booking stayed on the shared demo API, and the only trace is an Info line. A cached token rejected by the server also gets no fresh-token retry. The 403 most likely came from the public server, since the retry resent the same cookie; it was not reproduced.
+- **Fix:** treat 201/404/405 as expected. For anything else, log at Error and either throw, so `CleanupTracker` reports it, or retry once with a fresh token on 401/403.
+- **Verify:** a unit or loopback test where DELETE returns 403 shows an Error-level `[Cleanup]` message (and one fresh-token retry, if chosen); expected statuses stay at Info.
+
+<a id="r76"></a>
+### R76. API cleanup reuses a failed token request
+
+- **Status:** Closed, 2026-12-03, after local verification; committed in `8441653` on `docs/allure-report-findings`.
+- **Found:** 2026-12-03 by `code-review` during the R71–R75 pre-commit review; pre-existing defect (the cached token task predates R74).
+- **Where:** `Tests/Infrastructure/ApiTestBase.cs` (`CreateBookingAsync` cleanup); now `Tests/Infrastructure/CleanupAuth.cs`.
+- **Problem:** `_cleanupAuth ??= GetAuthHeadersAsync()` cached the token request task, including a failed one. If `POST /auth` timed out once, every later cleanup in that test rethrew the same failure without trying again, leaving all its bookings on the shared demo API.
+- **Fix:** `CleanupAuth` shares one token request across a test's cleanups, requests again when the cached request failed or was cancelled, and always requests again when asked for a fresh token (after a 401/403, R74).
+- **Verification:** 3 `CleanupAuthTests` (one request reused; a fresh request replaces the cached one; a failed request isn't reused) pass; the failed-request test fails with the fault check removed. Changed-line coverage: `CleanupAuth.cs` 7/7 lines, 8/8 branches. Headed web + API run 15/15 with cleanups logged at Info.
+
+</details>
