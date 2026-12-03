@@ -1,5 +1,6 @@
 using System.Reflection;
 using Core.Api;
+using Core.Configuration;
 using Core.Mobile.Driver;
 
 namespace Tests.Unit.Architecture;
@@ -13,6 +14,18 @@ public class CoreBoundaryTests
     private static readonly Assembly Core = typeof(ApiClient).Assembly;
 
     private static readonly string[] AppNames = ["RestfulBooker", "SauceDemo", "Todo"];
+
+    [Fact]
+    public void FrameworkSettings_Should_ContainNoApplicationSections()
+    {
+        // Arrange & Act
+        var members = typeof(TestSettings).GetProperties().Select(p => p.Name).ToArray();
+
+        // Assert
+        Assert.DoesNotContain("TodoMvc", members);
+        Assert.DoesNotContain("SauceDemo", members);
+        Assert.DoesNotContain("RestfulBooker", members);
+    }
 
     [Theory]
     [InlineData("Domain")]

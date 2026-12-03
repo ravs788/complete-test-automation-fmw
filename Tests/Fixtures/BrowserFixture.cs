@@ -1,6 +1,6 @@
 using Core.Composition;
-using Core.Configuration;
 using Core.Ui;
+using Tests.Configuration;
 
 namespace Tests.Fixtures;
 
@@ -12,7 +12,7 @@ public class BrowserFixture : IAsyncLifetime
 {
     private IUiDriver? _driver;
 
-    public TestSettings Settings => ConfigurationProvider.Current;
+    public SuiteSettings Settings => SuiteConfigurationProvider.Current;
 
     public async Task InitializeAsync() =>
         _driver = await Framework.UiDrivers.LaunchAsync(new UiLaunchOptions(Settings.Browser, Settings.Headless));

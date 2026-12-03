@@ -61,7 +61,7 @@ sequenceDiagram
     participant X as xUnit
     participant B as UiTestBase
     participant R as TestRunner
-    participant P as Page objects
+    participant P as Workflow + page objects
     participant O as Report + logs
 
     X->>B: start test
@@ -79,7 +79,7 @@ sequenceDiagram
 
 | Step | Detail |
 |---|---|
-| Before the first test | `TestRunSetup` calls `Framework.Configure` with the adapters' plugins (providers chosen in `providers.json`), and the selected reporter clears the previous run's results; `BrowserFixture` reads `testsettings.json` and launches the browser once per class through the UI driver selected with `"Ui"` in `providers.json`. |
+| Before the first test | `TestRunSetup` calls `Framework.Configure` once per process (later configuration attempts after success are rejected) with the adapters' plugins (providers chosen in `providers.json`), and the selected reporter clears the previous run's results; `BrowserFixture` reads `testsettings.json` and launches the browser once per class through the UI driver selected with `"Ui"` in `providers.json`. |
 | New context + page | Fresh cookies and storage for every test; tracing is on unless `Trace` is `off` or `DIAGNOSTIC_ARTIFACTS=restricted`. |
 | Test steps | `Report.Step(...)` around assertions; page objects (on the UI contract), Mothers/Builders and `Ui.Expect(...)`; `GotoAsync` retries navigation (`Resilience.Navigation`). |
 | Test failed | A `UiException` (missed `Ui.Expect`, element never actionable) is reported as a failure (not "broken"); after the screenshot and trace are attached, the exception is rethrown so the test fails. |
@@ -157,6 +157,8 @@ flowchart LR
     J["JSON file"] --> E["env vars"] --> A["aliases"] --> S{"secret://?"}
     S -- no --> OK["settings ready"]
     S -- yes --> V["secret providers<br/>in listed order"]
+    OK --> G["Core TestSettings: generic options"]
+    OK --> H["Tests SuiteSettings: application sections"]
     V -- found --> OK
     V -- missing --> F["fail with the<br/>setting named"]
 
@@ -169,7 +171,7 @@ flowchart LR
 | Settings | JSON file | Env prefix | Aliases |
 |---|---|---|---|
 | `ProvidersSettings` | `providers.json` | `PROVIDERS_` | – |
-| `TestSettings` | `testsettings.json` | `TESTS_` | `BROWSER`, `HEADLESS`, `TRACE` |
+| `TestSettings` (Core options) / `SuiteSettings` (suite application sections) | `testsettings.json` | `TESTS_` | `BROWSER`, `HEADLESS`, `TRACE` |
 | `LoggingConfig` (Elastic, run log `File`) | `logging-config.json` | `LOGGING_` | `ELASTIC_URL`, `ELASTIC_USERNAME`, `ELASTIC_PASSWORD`, `ELASTIC_CERT_FINGERPRINT` |
 | `MobileSettings` | `mobilesettings.json` | `MOBILE_` | `APPIUM_URL`, `DEVICE_NAME` |
 

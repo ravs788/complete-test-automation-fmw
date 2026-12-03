@@ -18,8 +18,12 @@ public static class ConfigurationProvider
     };
 
     private static readonly Lazy<TestSettings> _lazySettings = new(
-        () => SettingsLoader.Load<TestSettings>(AppContext.BaseDirectory, FileName, EnvPrefix, Aliases),
+        Load<TestSettings>,
         LazyThreadSafetyMode.ExecutionAndPublication);
+
+    /// <summary>Loads a suite-owned schema with the standard framework file and environment conventions.</summary>
+    public static T Load<T>() where T : class, new() =>
+        SettingsLoader.Load<T>(AppContext.BaseDirectory, FileName, EnvPrefix, Aliases);
 
     public static TestSettings Current => _lazySettings.Value;
 }

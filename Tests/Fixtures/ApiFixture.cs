@@ -1,4 +1,4 @@
-using Core.Configuration;
+using Tests.Configuration;
 
 namespace Tests.Fixtures;
 
@@ -8,5 +8,5 @@ namespace Tests.Fixtures;
 /// </summary>
 public class ApiFixture
 {
-    public TestSettings Settings => ConfigurationProvider.Current;
+    public SuiteSettings Settings => SuiteConfigurationProvider.Current;
 }

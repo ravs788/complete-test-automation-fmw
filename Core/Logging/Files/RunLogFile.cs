@@ -1,5 +1,4 @@
 using System.Text;
-using System.Text.Json;
 using Core.Security;
 
 namespace Core.Logging.Files;
@@ -11,9 +10,6 @@ namespace Core.Logging.Files;
 /// </summary>
 public sealed class RunLogFile : IDisposable
 {
-    private static readonly JsonSerializerOptions MetadataJson = new() { WriteIndented = false };
-    private const string ContinuationIndent = "\n    ";
-
     private readonly object _gate = new();
     private StreamWriter? _writer;
 
@@ -43,19 +39,7 @@ public sealed class RunLogFile : IDisposable
             .Append((at ?? DateTime.UtcNow).ToString("yyyy-MM-ddTHH:mm:ss.fffZ"))
             .Append(' ').Append(level.PadRight(5))
             .Append(" [").Append(category).Append("] ")
-            // Multi-line messages (call logs, stack traces) continue indented, so every entry starts with its time.
-            .Append(DiagnosticRedactor.Redact(message).TrimEnd().ReplaceLineEndings(ContinuationIndent));
-        if (metadata is not null)
-        {
-            try
-            {
-                line.Append(" | ").Append(JsonSerializer.Serialize(metadata.Redacted(), MetadataJson));
-            }
-            catch (NotSupportedException)
-            {
-                // Metadata that can't be serialized is left out; the message is still logged.
-            }
-        }
+            .Append(LogText.Format(message, metadata, " | ", indentContinuation: true));
 
         lock (_gate)
         {

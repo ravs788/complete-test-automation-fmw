@@ -8,7 +8,9 @@ public class KafkaCleanupTests
 {
     private static ConsumeResult<string?, string> Result(string key, Headers headers) => new()
     {
-        Topic = "test", Partition = 0, Offset = 1,
+        Topic = "test",
+        Partition = 0,
+        Offset = 1,
         Message = new Message<string?, string> { Key = key, Value = "body", Headers = headers }
     };
 

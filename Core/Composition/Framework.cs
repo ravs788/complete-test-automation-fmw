@@ -18,6 +18,7 @@ namespace Core.Composition;
 public static class Framework
 {
     private static readonly object Gate = new();
+    private static readonly RunInitialization Initialization = new();
     private static ProviderRegistry? _registry;
     private static ProvidersSettings _settings = new();
     private static ITestReporter? _reporter;
@@ -77,9 +78,13 @@ public static class Framework
     /// <summary>
     /// Registers the built-in providers plus <paramref name="plugins"/>, applies <paramref name="settings"/> (the secret
     /// providers are wired into <see cref="SettingsLoader.SecretProvider"/> straight away), and prints the selection once.
+    /// Call once per process, before creating fixtures or resolving services; subsequent calls are rejected.
     /// </summary>
-    /// <exception cref="InvalidOperationException">A selected secret provider isn't registered or can't be created.</exception>
-    public static ProviderRegistry Configure(ProvidersSettings settings, params IFrameworkPlugin[] plugins)
+    /// <exception cref="InvalidOperationException">Configuration already succeeded, or a selected secret provider cannot be created.</exception>
+    public static ProviderRegistry Configure(ProvidersSettings settings, params IFrameworkPlugin[] plugins) =>
+        Initialization.Initialize(() => ConfigureRun(settings, plugins));
+
+    private static ProviderRegistry ConfigureRun(ProvidersSettings settings, IFrameworkPlugin[] plugins)
     {
         var registry = CreateRegistry(plugins);
         var secrets = BuildSecretProvider(registry, settings);

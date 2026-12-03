@@ -3,6 +3,7 @@ using Core.Ui;
 using Domain.Models.SauceDemo;
 using Domain.TestData.SauceDemo;
 using Tests.Fixtures;
+using Tests.Workflows.SauceDemo;
 
 namespace Tests.UI.Web.SauceDemo;
 
@@ -17,6 +18,7 @@ public class CheckoutFlowTests(BrowserFixture fixture) : SauceDemoTestBase(fixtu
         // Arrange
         Product[] products = [ProductMother.Backpack(), ProductMother.BikeLight()];
         var checkoutInfo = CheckoutInfoMother.Standard();
+        var checkout = new CheckoutFacade();
 
         var inventory = await LoginAsync(UserMother.Standard());
 
@@ -25,11 +27,7 @@ public class CheckoutFlowTests(BrowserFixture fixture) : SauceDemoTestBase(fixtu
             await Ui.Expect(inventory.Title).ToHaveTextAsync("Products"));
 
         // Act
-        foreach (var product in products)
-        {
-            await inventory.AddToCartAsync(product.Name);
-        }
-        var cart = await inventory.OpenCartAsync();
+        var cart = await checkout.PrepareCartAsync(inventory, products);
 
         // Assert
         await Report.Step("Assert cart contains the selected products", async () =>
@@ -39,23 +37,20 @@ public class CheckoutFlowTests(BrowserFixture fixture) : SauceDemoTestBase(fixtu
         });
 
         // Act: begin checkout.
-        var information = await cart.CheckoutAsync();
+        var information = await checkout.BeginCheckoutAsync(cart);
 
         // Assert: the checkout information page is displayed.
         await Report.Step("Assert checkout information page loaded", async () =>
             await Ui.Expect(information.Title).ToHaveTextAsync("Checkout: Your Information"));
 
         // Act: submit the customer information.
-        var overview = await information.FillAndContinueAsync(
-            checkoutInfo.FirstName,
-            checkoutInfo.LastName,
-            checkoutInfo.PostalCode);
+        var overview = await checkout.SubmitCustomerAsync(information, checkoutInfo);
 
         // Assert: the checkout overview is displayed.
         await Ui.Expect(overview.Title).ToHaveTextAsync("Checkout: Overview");
 
         // Act: finish the order.
-        var complete = await overview.FinishAsync();
+        var complete = await checkout.CompleteOrderAsync(overview);
 
         // Assert: the order confirmation is displayed.
         await Report.Step("Assert order completion message displayed", async () =>

@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-03: Architecture review follow-ups
+
+- Move demo application settings to suite-owned configuration and guard the Core settings boundary (R34).
+- Pilot a SauceDemo checkout facade while preserving explicit intermediate assertions (R60).
+- Enforce one successful framework configuration per process (R70).
+- Keep new run logs available after retention failures and share diagnostic body formatting between console and file sinks (R69, R67).
+
 ## 2026-12-03: Run log file (R66)
 
 - Every API + web (and mobile) test run writes its log to `TestResults/logs/<test project>-<yyyyMMdd-HHmmss>-<process id>.log`, whichever logging provider is selected: provider selection and fallbacks, and every `[Start]` / `[Failed]` / `[Finish]`, cleanup and retry line. Before, with Elasticsearch unreachable, lines only went to the console, which xUnit doesn't capture.
