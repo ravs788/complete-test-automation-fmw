@@ -61,7 +61,7 @@ Replacing a library then means: reference the other adapter project, change one 
 
 | Area | Contract (in `Core`) | What it covers | Adapters: today → planned | Item |
 |---|---|---|---|---|
-| Logging | `ILoggingService` (+ `ILoggingProviderFactory`) | log lines per index/category | Console (built in), Elastic (`Core.Logging.Elastic`) | R40 ✓ |
+| Logging | `ILoggingService` (+ `ILoggingProviderFactory`) | log lines per index/category; every provider is wrapped by the run log file decorator (R66) | Console (built in), Elastic (`Core.Logging.Elastic`) | R40 ✓ |
 | Results publishing | `IResultsPublisher` (+ `IResultsPublisherFactory`) | one `LogMetadata` document per test | Console (built in), Elastic (`Core.Logging.Elastic`) | R40 ✓ |
 | Secrets | `ISecretProvider` | resolve `secret://NAME` | `environment` (built in), `azure-keyvault` (`Core.Security.AzureKeyVault`) | R40 ✓ |
 | Reporting | `ITestReporter` (+ `Report.Step` and the `[ReportSuite]` / `[ReportTags]` attributes for tests) | run start, test name, suite labels and tags, parameters, steps, attachments | `console` (built in), `allure` (`Core.Reporting.Allure`) | R39 ✓, R48 ✓ |

@@ -19,8 +19,11 @@ Findings from the 2026-11-18 security review (R61–R65), the owner-requested fa
 | R16 | P3 | Blocked (mobile work deferred) | – | [Mobile suite not in CI](#r16) | CI |
 | R58 | P3 | Implemented (verification pending) | – | [RabbitMQ queue-removal test accepts unrelated exceptions](#r58) | Tests / messaging |
 | R60 | P3 | Open | – | [Move scenario orchestration from page objects to a facade workflow API](#r60) | Architecture / test design |
+| R66 | P3 | Implemented (verification pending) | – | [Test-run logs are not kept anywhere (console only)](#r66) | Logging / diagnostics |
+| R68 | P3 | Open | – | [Messaging unit tests hang when coverage is collected locally](#r68) | Tests / coverage |
 | R65 | P3 | Implemented (verification pending) | – | [Define an artifact sensitivity and publication policy](#r65) | Security hardening / diagnostics |
 | R36 | P4 | Implemented (verification pending) | – | [No secret-provider abstraction (e.g. Key Vault) behind SettingsLoader](#r36) | Security / configuration |
+| R67 | P4 | Open | – | [Log lines are formatted and redacted twice (run log file + console)](#r67) | Logging / simplification |
 | R62 | P2 | Closed | 2026-11-18 · `3b2d62a` | [Diagnostic sinks expose credential-bearing URLs and exception messages](#r62) | Security / logging |
 | R63 | P2 | Closed | 2026-11-18 · `3b2d62a` | [Remote Elastic endpoints accept Basic credentials over HTTP](#r63) | Security / transport |
 | R64 | P2 | Closed | 2026-11-18 · `3b2d62a` | [Manual authentication headers can cross redirect destinations](#r64) | Security / HTTP adapters |
@@ -80,6 +83,19 @@ Findings from the 2026-11-18 security review (R61–R65), the owner-requested fa
 | R3 | P1 | Closed | 2026-11-14 · `676a882` | [Elastic probed several times per test](#r3) | Logging / speed |
 
 ---
+
+## Commit-specific six-skill review — 2026-12-03 (R66 run log file)
+
+Scope: the staged R66 change on `feat/run-log-file` (based on `4486cfd`): `Core/Logging/Files/*`, logging configuration/factory/fallback changes, Elastic's disable message, `Framework.Configure`, the CI `test-logs` artifact, the new tests, the four repository review skills in `.claude/skills/` and all affected docs.
+
+| Skill | Outcome | Evidence / remaining limit |
+|---|---|---|
+| Code review (built-in, medium) | 10 findings. Fixed: lines lost if written while the file opens; held lines dropped silently past the cap (now counted); Elastic's mid-run disable message missing from the log; no tests for `RunLog`'s holding/opening logic (now `RunLogSession` + `RunLog.Create`, 9 tests); unbounded growth of `TestResults/logs` (`KeepLast`, default 20); docs claiming a log for every test project; the R66 "Where" list. Recorded: R67 (double formatting/redaction, optional). Accepted: one flush per line (a few lines per test; keeps the file complete if the run is killed); project name falls back to `test-run` with a custom output folder (documented). | Rerun after the fixes: build with warnings as errors, 281 unit tests, headed web + API 15/15. |
+| Test review | New tests assert observable file content (format, levels, categories, metadata JSON, redaction, concurrency, indentation, held-line times, drop marker, re-entrant open, disabled/relative/absolute directory, retention including other projects' files). AAA comments and naming follow the repo conventions; temp folders are unique and deleted. One `Thread.Sleep(20)` is a time separation for an ordering assertion, not synchronization; a correct implementation always passes. | The static `RunLog.Open`/`TestProjectName` and `CreateLogger` wrapping are verified by the real headed run, not unit tests. |
+| Coverage review | Measured with coverlet (unit project, Debug, `FullyQualifiedName!~Tests.Unit.Messaging`) on the changed lines: `RunLogSession` 49/49, `Framework` 4/4, `ProviderFallback` 1/1, `FileLogSection` 3/3, `FileLoggingService` 22/24 (pass-through `Inner`/`Configure`), `RunLogFile` 35/50 before the metadata test was added (metadata path then tested; remaining: the ignored `IOException`/`ObjectDisposedException` catches), `RunLog` 36/66 (`Open`, `TestProjectName`, the delete-failure catch: exercised only by real runs), `LoggingServiceFactory.CreateLogger` 1/7 (real runs only). | The full unit project hangs under coverage in the messaging tests: recorded as R68 (not caused by this change; not checked on `main`). Coverage was not re-measured after the metadata test. |
+| Documentation review | Checked README (settings table, JSON, Run log file section, tree), ARCHITECTURE, DIAGRAMS, GETTING_STARTED, MOBILE_ARCHITECTURE, PLUGIN_ARCHITECTURE, SECURITY, CONTRIBUTING, AGENTS, CHANGELOG, pipeline comments and XML docs against the code. Fixed: "one file per test project" (Unit/Contract write none), missing `KeepLast`, stale R66 file list and test counts, missing SECURITY note. | `#run-log-file` anchor and relative links checked by reading; no rendered preview. |
+| Test modernization | Sources checked 2026-12-03: [Microsoft.Extensions.Logging providers](https://learn.microsoft.com/dotnet/core/extensions/logging-providers) and the [10.0 package](https://www.nuget.org/packages/Microsoft.Extensions.Logging/10.0.0) list no general file provider (only the Azure App Service one), so a small in-house decorator without a new dependency is reasonable. [xUnit v3 capturing output](https://xunit.net/docs/capturing-output) brings back opt-in `[CaptureConsole]`; that would also put console lines in test results, but the earlier review found Allure's xUnit docs exclude v3, so no migration is proposed. | Optional; no new finding beyond the existing runner constraint. |
+| Security review | The built-in `security-review` skill could not run: it diffs `origin/HEAD...`, which isn't set in this clone and wouldn't include uncommitted changes. Performed manually on the staged diff with the same scope. Trust boundaries: local files under a configured folder (config/env are trusted inputs), CI artifact publication. Checked: redaction of messages and metadata (tests), log injection per the [OWASP Logging Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html) (CR/LF/NEL/U+2028/U+2029 continue indented, tested), retention deletes only `<project>-<digits>-<digits>-<digits>.log` (tested), publication gated by `publishWebDiagnostics`. Documented in SECURITY: default file permissions, stack traces with local paths, restricted mode doesn't stop text logs. | Other control characters (e.g. ANSI escapes) are not neutralized: low risk for local test logs, not changed. Effective Azure artifact access/retention not checked (as R65). Owner granted an exception on 2026-12-03 for the manual security review instead of the built-in skill run. |
 
 ## Mobile work status — 2026-11-18
 
@@ -631,6 +647,27 @@ Goal (owner, 2026-11-17): every external library replaceable, plug and play. Dir
 
 ## P3: Good practice
 
+<a id="r68"></a>
+### R68. Messaging unit tests hang when coverage is collected locally
+
+- **Status:** Open, 2026-12-03. Found by `coverage-review` during the R66 pre-commit review; verification gap, not a confirmed defect in the messaging code.
+- **Where:** `Tests/Unit/Messaging/*` under `dotnet test Tests/Unit/Tests.Unit.csproj --collect "XPlat Code Coverage"` (coverlet.collector 6.0.2, macOS, .NET 10.0.11).
+- **Observation:** with coverage on, the test host stayed idle at 0% CPU for 10 minutes and had to be killed. The same project without coverage passes in about 1 s; with coverage and `FullyQualifiedName!~Tests.Unit.Messaging` all 270 other tests pass. Messaging code isn't touched by R66; whether this also happens on `main` or on the Linux CI agent (which collects coverage on main pushes) wasn't checked.
+- **Fix:** reproduce on `main`, capture a hang dump (`--blame-hang-timeout 60s --blame-hang-dump-type mini`), then fix the test or listener shutdown path, or exclude the broker integration classes from instrumentation.
+- **Verify:** the full unit project completes with coverage locally and in CI.
+
+<a id="r66"></a>
+### R66. Test-run logs are not kept anywhere (console only)
+
+- **Status:** Implemented (verification pending), 2026-12-03, on `feat/run-log-file` (this commit). Owner request: write each test run's log to a file and show an example.
+- **Implementation:** `Core/Logging/Files`: `RunLog` (one file per run of each test project that logs, `TestResults/logs/<project>-<yyyyMMdd-HHmmss>-<pid>.log`, keeps the newest `KeepLast` = 20; `Create` is testable), `RunLogSession` (opens on the first logger; holds up to 1,000 earlier lines with their times, then reports how many were dropped; keeps lines written while opening), `RunLogFile` (thread-safe, redacted, flushed lines; line breaks incl. NEL/U+2028/U+2029 continue indented; metadata as redacted JSON; write failures ignored) and `FileLoggingService` (decorator added by `LoggingServiceFactory.CreateLogger`). `Framework.Configure`, `ProviderFallback` and Elastic's mid-run disable message also write to it. `File` section in `logging-config.json`; `test-logs` artifact in the web CI job.
+- **Verification so far:** Release build of `ci.slnf` with warnings as errors; 281 framework tests passed (26 new), 2 live-broker cases skipped. Headed Chromium web + API run: 15/15 passed, one log with all 15 `[Start]`/`[Finish]` pairs, API cleanups and the Elastic fallback. Forced failure (`TESTS_TodoMvc__BaseUrl` pointed at a missing page): `[Failed]` with Playwright's call log, indented. `dotnet test --list-tests` wrote no file (the IDE's discovery process had created a stray file before the open was deferred). No browsers left running. Changed-line coverage: see the 2026-12-03 review summary.
+- **Remaining:** a hosted CI run that publishes the `test-logs` artifact. `Tests/Unit` and `Tests/Contract` create no logger, so they write no log; the mobile job doesn't publish its log while mobile work is deferred (R16).
+- **Where (problem):** `Core/Logging/LoggingServiceFactory.cs`, `Core/Logging/Console/ConsoleLoggingService.cs` (console only), `Core/Testing/TestRunner.cs` (the lines that were lost), `azure-pipelines.yml`. **Changed by the fix:** `Core/Logging/Files/*` (new), `Core/Logging/FileLogSection.cs` (new), `LoggingConfig.cs`, `LoggingConfigProvider.cs`, `LoggingServiceFactory.cs`, `ProviderFallback.cs`, `Core/Composition/Framework.cs`, `Core/Logging/Elastic/ElasticLoggingService.cs`, `logging-config.json`, `azure-pipelines.yml`, `Tests/Unit/Logging/RunLog*Tests.cs`.
+- **Problem:** with `"Logging": "elastic"` and no Elasticsearch server (the usual local and CI case), every logger falls back to console. xUnit v2 doesn't capture `Console` output, so the `[Start]` / `[Failed]` / `[Finish]`, cleanup, retry and provider-fallback lines are not in the `.trx`, not in Allure and not on disk. After a run there's no log to read.
+- **Fix:** keep a plain-text log file per test run (per test process), written next to whichever logging provider is selected: a decorator around `ILoggingService`, added in `LoggingServiceFactory`, so console and Elastic keep working unchanged. Configurable in `logging-config.json` (`File.Enabled`, `File.Directory`), overridable with `LOGGING_File__*`; secrets redacted like every other sink. CI publishes the folder as an artifact.
+- **Verify:** unit tests for the writer (lines, levels, redaction, concurrent writes, forwarding to the inner logger); a real web/API run produces a log file with a header and the start/finish lines of every test.
+
 <a id="r65"></a>
 ### R65. Define an artifact sensitivity and publication policy
 
@@ -894,6 +931,15 @@ Goal (owner, 2026-11-17): every external library replaceable, plug and play. Dir
 ---
 
 ## P4: Nice to have
+
+<a id="r67"></a>
+### R67. Log lines are formatted and redacted twice (run log file + console)
+
+- **Status:** Open, 2026-12-03. Optional simplification from `code-review` during the R66 pre-commit review.
+- **Where:** `Core/Logging/Files/RunLogFile.cs` (`Write`), `Core/Logging/Console/ConsoleLoggingService.cs` (`Write`).
+- **Observation:** both build `<time> <level> [<name>] <message>`, redact the message and serialize redacted metadata, so every line is redacted twice when the console logger is in use. Volume is a few lines per test, so the cost is negligible; the duplicated formatting means a fix has to be made in two places.
+- **Fix (optional):** a shared line formatter/redaction step used by both sinks, or redact once in the decorator and pass the redacted text on.
+- **Verify:** both sinks keep their current output and redaction tests pass.
 
 <a id="r17"></a>
 ### R17. `Tests/UI/Mobile/.npmrc` points at a private registry

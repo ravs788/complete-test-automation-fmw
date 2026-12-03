@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-03: Run log file (R66)
+
+- Every API + web (and mobile) test run writes its log to `TestResults/logs/<test project>-<yyyyMMdd-HHmmss>-<process id>.log`, whichever logging provider is selected: provider selection and fallbacks, and every `[Start]` / `[Failed]` / `[Finish]`, cleanup and retry line. Before, with Elasticsearch unreachable, lines only went to the console, which xUnit doesn't capture.
+- `FileLoggingService` (new `Core/Logging/Files`) is a decorator that `LoggingServiceFactory.CreateLogger` puts around the selected logger; console and Elastic are unchanged. Lines are redacted, flushed straight away and never fail a test; multi-line messages continue indented. The file is opened by the first logger, so test discovery creates none.
+- Configured by the new `File` section of `logging-config.json` (`Enabled`, `Directory`, `KeepLast` = 20 logs per project; `LOGGING_File__*`). Elastic switching itself off mid-run is now in the log too. CI publishes the folder as the `test-logs` artifact (web job, with the other diagnostics).
+- Added the four repository review skills required by AGENTS.md that were missing (`.claude/skills/`: `test-review`, `coverage-review`, `documentation-review`, `test-modernization-skill`); `code-review` and `security-review` are Claude Code built-ins.
+- Validation (after the six-skill pre-commit review): Release build of `ci.slnf` with warnings as errors; 281 framework tests passed (26 new in `RunLogFileTests` / `RunLogSessionTests`), 2 live-broker cases skipped; the headed Chromium web + API suite passed 15/15 and its log has all 15 `[Start]`/`[Finish]` pairs; a forced failure logged the error and indented call log; listing tests wrote no file. Changed-line coverage measured for the unit tests (see `docs/REVIEW.md`).
+
 ## 2026-11-18: Security controls for endpoints and diagnostics (R61–R65)
 
 - Bind the unauthenticated development logging stack to loopback and reject remote plaintext Elastic endpoints/URL credentials before connection setup.

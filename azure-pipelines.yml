@@ -21,10 +21,11 @@
 # With one parallel slot these jobs queue.
 # CI builds all projects through ci.slnf; the macOS job builds its own mobile dependency tree.
 #
-# Tests use xUnit + Allure.Xunit. Every run publishes two artifacts:
+# Tests use xUnit + Allure.Xunit. Every run publishes three artifacts:
 #   allure-report  : the HTML report (allure-report.html is a single file you can open directly)
 #                    with history/trends carried over from the latest main build's report
 #   allure-results : the raw results (for `allure serve <dir>`)
+#   test-logs      : plain-text run logs of the API + web runs (TestResults/logs, R66)
 # The mobile job publishes mobile-results separately, including TRX, raw Allure results,
 # Appium/emulator/logcat logs. Its first hosted execution must pass before R16 can close.
 # =============================================================================
@@ -177,6 +178,16 @@ stages:
             inputs:
               targetPath: "$(Build.ArtifactStagingDirectory)/allure-results"
               artifact: "allure-results"
+
+          # R66: the API + web runs write a run log to TestResults/logs (every logger line, also when Elastic isn't
+          # reachable); the unit and contract projects create no logger, so they write none.
+          - task: PublishPipelineArtifact@1
+            displayName: "Upload Test Run Logs"
+            condition: and(always(), ${{ parameters.publishWebDiagnostics }})
+            continueOnError: true
+            inputs:
+              targetPath: "$(System.DefaultWorkingDirectory)/TestResults/logs"
+              artifact: "test-logs"
 
           # R14: HTML report with trends. Take history/ from the latest main build that has a report, then
           # generate the report and a single-file copy.

@@ -49,6 +49,7 @@ TestAutomationProj/
 │   ├── Logging/                       # ILoggingService, LoggingServiceFactory, ResultsPublisherFactory, LogMetadata,
 │   │   │                              # LoggingConfig (+ sections) + LoggingConfigProvider (logging-config.json)
 │   │   ├── Console/                   # console provider (built in)
+│   │   ├── Files/                     # run log file (R66): RunLog, RunLogFile, FileLoggingService (decorator)
 │   │   └── Elastic/                   # Adapter project Core.Logging.Elastic: Elasticsearch provider ("elastic" in providers.json)
 │   ├── TestData/                      # TestDataLoader (JSON) for data-driven tables
 │   ├── Reporting/                     # ITestReporter, Report.Step (what tests call), ConsoleTestReporter (built in)
@@ -97,13 +98,14 @@ TestAutomationProj/
 ├── docs/                              # ARCHITECTURE, DIAGRAMS (Mermaid flows), PLUGIN_ARCHITECTURE, MOBILE_ARCHITECTURE, GETTING_STARTED, CONTRIBUTING, REVIEW
 ├── azure-pipelines.yml                # Azure DevOps pipeline (the only CI)
 ├── ci.slnf                            # Solution filter CI builds: Core (+ its add-ons), Domain, Pages, Tests, Tests/Unit, Tests/UI/Mobile
+├── .claude/skills/                    # Review skills required by AGENTS.md: test-review, coverage-review, documentation-review, test-modernization-skill
 ├── .editorconfig                      # C# code style (file-scoped namespaces, usings, LF)
 ├── .gitattributes                     # Line endings: LF, CRLF for .bat
 ├── Directory.Build.props              # Shared project settings (net10.0, nullable, code style in build, warnings as errors in CI)
 ├── Directory.Packages.props           # Central NuGet versions for every project
 ├── allure-categories.json             # Allure categories (UI vs API by tag)
 ├── providers.json                     # Which provider implements each contract (Logging, ResultsPublisher, Reporting, Http, Resilience, Ui, MobileUi, Secrets)
-├── logging-config.json                # Logging provider settings (Elasticsearch URL, TLS fingerprint)
+├── logging-config.json                # Logging settings (Elasticsearch URL, TLS fingerprint; run log file)
 ├── docker-compose.yml                 # Local Elasticsearch 8 + Kibana (ports 9200 / 5601, no auth)
 ├── CHANGELOG.md
 ├── LICENSE                            # MIT
@@ -266,12 +268,20 @@ The Playwright tests (`Tests/`) and the Mobile suite read the provider settings 
     "Username": "",
     "Password": "",
     "CertificateFingerprint": ""
+  },
+  "File": {
+    "Enabled": true,
+    "Directory": "TestResults/logs",
+    "KeepLast": 20
   }
 }
 ```
 
 | Setting | Environment override | Notes |
 |---|---|---|
+| `File.Enabled` | `LOGGING_File__Enabled` | Write the [run log file](#run-log-file) (default `true`) |
+| `File.Directory` | `LOGGING_File__Directory` | Folder for run logs; relative paths start at the repo root (default `TestResults/logs`, ignored by Git) |
+| `File.KeepLast` | `LOGGING_File__KeepLast` | Run logs kept per test project, including the new one; older ones are deleted when a run starts (default `20`; `0` keeps all) |
 | `Elastic.Url` | `ELASTIC_URL` | |
 | `Elastic.Username` / `Elastic.Password` | `ELASTIC_USERNAME` / `ELASTIC_PASSWORD` | **Only set these in the environment** (or a CI secret variable); keep them empty in the file. The local `docker compose` stack needs none. |
 | `Elastic.CertificateFingerprint` | `ELASTIC_CERT_FINGERPRINT` | CA fingerprint for `ON_LOCALHOST_SECURE`; when empty, a self-signed certificate is accepted only for loopback URLs in that profile |
@@ -293,6 +303,30 @@ logger.Info("message");
 Index names follow `<project>-logs-{date}`: `api-logs-…` (API tests), `ui-web-logs-…` (web UI tests) and `ui-mobile-logs-…` (Mobile). Results go to `search-<project>` (`search-api`, `search-ui-web`, `search-ui-mobile`). Until 2026-11-14 the API index was `test-logs-…`, so update any Kibana data view or dashboard that used it.
 
 > Never commit Elasticsearch credentials. `logging-config.json` keeps them empty; use `ELASTIC_USERNAME` / `ELASTIC_PASSWORD`.
+
+### Run log file
+
+Every test run also writes its log lines to a plain-text file, whichever provider is selected (R66). xUnit doesn't capture console output, so without Elasticsearch this file is the only place the lines are kept.
+
+- **Where:** `TestResults/logs/<test project>-<yyyyMMdd-HHmmss>-<process id>.log` at the repo root, one file per run of each test project that logs: `Tests` (API + web) and `Tests.UI.Mobile` (e.g. `Tests-20261203-064727-16559.log`). `Tests/Unit` and `Tests/Contract` create no logger, so they write no file. The run prints the path at the start: `[RunLog] Writing this run's log to …`. The newest 20 logs per project are kept (`KeepLast`). CI publishes the API + web logs as the `test-logs` artifact.
+- **What:** a short header, the provider selection, provider fallbacks (including Elastic switching itself off mid-run), and every logger line: `[Start]` / `[Failed]` (with the error) / `[Finish]` (outcome and duration) for each test, API cleanups and retries. Each line is `<UTC time> <LEVEL> [<category>] <message>`; the category is the logger's index name without `-logs-…` (`api`, `ui-web`, `ui-mobile`) or `framework`. Multi-line messages, such as Playwright's call log, continue indented.
+- **How:** `LoggingServiceFactory.CreateLogger` wraps the selected logger in `FileLoggingService`, a decorator that writes each line to the file and then passes it on unchanged. The file is opened by the first logger, so test discovery (e.g. the IDE listing tests) creates no file; framework lines written before that are held (up to 1,000, then a count of the rest) and written first with their original times. Lines are redacted like the other sinks, flushed straight away (so the file is complete even if the run is killed), and a write failure never fails a test.
+- **Turn it off:** `LOGGING_File__Enabled=false`.
+
+```text
+# Test run log: Tests
+# Started (UTC): 2026-12-03 06:47:37
+# Process: 16765 · .NET 10.0.11 · macOS 27.2.1
+#
+2026-12-03T06:47:37.096Z INFO  [framework] [Providers] Logging=elastic, ResultsPublisher=elastic, Secrets=environment, Reporting=allure, Http=playwright, Resilience=polly, Ui=playwright, MobileUi=appium
+2026-12-03T06:47:37.946Z WARN  [framework] [Logging] Provider 'elastic' not used: the server answered HTTP 0. Using 'console' instead.
+2026-12-03T06:47:38.404Z INFO  [ui-web] [Start] TodoTests.TodoList_Should_ShowItem_When_ItemAdded on 'chromium'
+2026-12-03T06:47:41.653Z ERROR [ui-web] [Failed] TodoTests.TodoList_Should_ShowItem_When_ItemAdded on 'chromium': Could not fill placeholder="What needs to be done?".
+    Timeout 3000ms exceeded.
+    Call log:
+      - waiting for GetByPlaceholder("What needs to be done?")
+2026-12-03T06:47:41.913Z INFO  [ui-web] [Finish] TodoTests.TodoList_Should_ShowItem_When_ItemAdded on 'chromium' | Outcome: Failed | Duration(s): 3.509
+```
 
 ---
 

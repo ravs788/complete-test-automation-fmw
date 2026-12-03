@@ -14,6 +14,7 @@ public static class ProviderFallback
         if (_reported.TryAdd(message, true))
         {
             System.Console.Error.WriteLine(message);
+            Files.RunLog.Write("WARN", "framework", message);
         }
     }
 }

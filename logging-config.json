@@ -4,5 +4,10 @@
     "Username": "",
     "Password": "",
     "CertificateFingerprint": ""
+  },
+  "File": {
+    "Enabled": true,
+    "Directory": "TestResults/logs",
+    "KeepLast": 20
   }
 }

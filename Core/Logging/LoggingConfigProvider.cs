@@ -29,10 +29,11 @@ public static class LoggingConfigProvider
         var cfg = SettingsLoader.Load<LoggingConfig>(FindRootPath(), FileName, EnvPrefix, Aliases);
 
         // A section set to null in the JSON would otherwise override the defaults.
-        return cfg with { Elastic = cfg.Elastic ?? new ElasticSection() };
+        return cfg with { Elastic = cfg.Elastic ?? new ElasticSection(), File = cfg.File ?? new FileLogSection() };
     }
 
-    private static string FindRootPath() =>
+    /// <summary>The repository root: the folder holding <c>logging-config.json</c>.</summary>
+    public static string FindRootPath() =>
         ConfigFileLocator.FindDirectoryContaining(FileName)
         ?? throw new FileNotFoundException($"{FileName} not found in any parent directory");
 }
