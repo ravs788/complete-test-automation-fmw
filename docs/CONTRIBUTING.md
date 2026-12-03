@@ -1,5 +1,8 @@
 # Contributing Guidelines
 
+[← Project](../README.md) · [Documentation](README.md) · [Getting started](GETTING_STARTED.md) · [Local pilot](LOCAL_TARGET.md)
+
+
 ## Reviews before committing
 
 A request to commit automatically triggers all six skills before Git creates the commit; no separate review request is needed. Exception: when every staged file is Markdown documentation (`*.md`), only `documentation-review` runs. Any code, project, configuration or pipeline file in the commit, even a comment-only edit, requires all six.
@@ -14,6 +17,8 @@ One rule everywhere: **`<Layer>/<App>/`** for app-specific code, the layer root 
 
 | You're adding… | Put it in |
 |----------------|-----------|
+| A self-hosted sample application | `TestTargets/<App>/`, with no Core or test-runner reference; publish its wire contracts there |
+| A local API / UI pilot scenario | `Tests/Api/Local` / `Tests/UI/Web/Local`, tagged `Category=local`; shared lifecycle in `Tests/Infrastructure/LocalTestBase` (see [Local target](LOCAL_TARGET.md)) |
 | A page object | `Pages/<App>/` (inherit `Pages.Common.BasePage`) |
 | A web UI test | `Tests/UI/Web/<App>/` (inherit `<App>TestBase`, which inherits `UiTestBase`) |
 | An API test | `Tests/Api/` (inherit `ApiTestBase`) |

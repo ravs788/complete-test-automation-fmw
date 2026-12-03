@@ -1,5 +1,8 @@
 # Mobile Suite (Appium)
 
+[← Project](../README.md) · [Documentation](README.md) · [Getting started](GETTING_STARTED.md) · [Local pilot](LOCAL_TARGET.md)
+
+
 The mobile suite lives in `Tests/UI/Mobile` as its own project (`Tests.UI.Mobile.csproj`). It uses Appium 2 through the Appium .NET client, which is built on Selenium WebDriver. Since R47 it works on the framework's **UI contract** (`Core.Ui`): `MobileTestBase` opens an `IUiSession` through the mobile UI driver selected in `providers.json` (`"MobileUi": "appium"`), and tests use **the same page objects as the web suite** (`Pages/`, e.g. `Pages.SauceDemo.LoginPage`) and the same `Ui.Expect` assertions. Like every other suite, it uses xUnit and Allure, and gets logging, timing and results publishing from `Core` (`Core.Logging`, `Core.Testing.TestRunner`).
 
 The Appium adapter (settings + provider, driver factory/options, gestures and the `appium` UI driver, `AppiumUiPlugin`) lives in a separate library, **`Core.Mobile`** (R38, R47), so any mobile suite can reference it while `Core` stays free of Appium/Selenium. Appium speaks W3C WebDriver, so its sessions reuse the WebDriver session of the Selenium adapter (`Core.Ui.Selenium`) and add the `IMobileGestures` capability (swipe, scroll, scroll until visible). The test base and the tests stay in `Tests/UI/Mobile`; page objects are shared in `Pages/`.
@@ -9,6 +12,18 @@ The Appium adapter (settings + provider, driver factory/options, gestures and th
 - **Hosted emulator:** `scripts/unix/run_mobile_ci.sh` boots it headless (`-no-window -gpu swiftshader_indirect`) with 3 GB. Hosted agents have fewer than 6 cores, so the emulator always gives Android a single vCPU (it ignores `-cores`), which makes the first boot slow and uneven (446–505 s in runs 115/118, more than 600 s in run 127). The boot budget is `BOOT_TIMEOUT_SECONDS` (script default 600; the pipeline sets 900 and gives the job 45 minutes), and progress is logged to `boot-progress.log` in the `mobile-results` artifact. After boot it waits for background app compilation to settle, then pre-installs Appium's helper apps (`[settle]` / `[preinstall]` lines in `boot-progress.log`), because on one core Appium's 20 s install limit is too short (R33). Before Appium starts it also reads the device's Chrome version, pre-downloads the matching Chromedriver (legacy index below Chrome 115, Chrome for Testing from 115) and passes it as `MOBILE_Android__ChromedriverExecutable`, and pre-warms Chrome once with first-run screens disabled (`[chrome]` lines). The warm-up only helps because `NoReset` keeps Chromedriver from clearing Chrome's data again at session start (run 130). The .NET client's command timeout is raised to 300 s (`MOBILE_Server__CommandTimeoutSec`) on CI.
 
 ---
+
+<details>
+<summary>On this page</summary>
+
+- [Layout](#layout)
+- [How a test runs](#how-a-test-runs)
+- [Configuration: `mobilesettings.json`](#configuration-mobilesettingsjson)
+- [Adding tests](#adding-tests)
+- [Running](#running)
+- [Next steps](#next-steps)
+
+</details>
 
 ## Layout
 

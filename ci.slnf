@@ -18,7 +18,8 @@
       "Tests/Tests.csproj",
       "Tests/Contract/Tests.Contract.csproj",
       "Tests/Unit/Tests.Unit.csproj",
-      "Tests/UI/Mobile/Tests.UI.Mobile.csproj"
+      "Tests/UI/Mobile/Tests.UI.Mobile.csproj",
+      "TestTargets/TaskBoard/TestTargets.TaskBoard.csproj"
     ]
   }
 }

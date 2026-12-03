@@ -36,6 +36,9 @@
   <Folder Name="/Tests/Contract/">
     <Project Path="Tests/Contract/Tests.Contract.csproj" />
   </Folder>
+  <Folder Name="/TestTargets/">
+    <Project Path="TestTargets/TaskBoard/TestTargets.TaskBoard.csproj" />
+  </Folder>
   <Folder Name="/Tests/Unit/">
     <Project Path="Tests/Unit/Tests.Unit.csproj" />
   </Folder>

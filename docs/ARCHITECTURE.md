@@ -1,5 +1,22 @@
 # Modern C# Test Automation Framework: Architecture
 
+[← Project](../README.md) · [Documentation](README.md) · [Getting started](GETTING_STARTED.md) · [Local pilot](LOCAL_TARGET.md)
+
+
+<details>
+<summary>On this page</summary>
+
+- [Overview](#overview)
+- [1. Goals](#1-goals)
+- [2. Layered View](#2-layered-view)
+- [3. Core](#3-core)
+- [4. Test Lifecycle](#4-test-lifecycle)
+- [5. CI/CD](#5-cicd)
+- [6. Extending the Framework](#6-extending-the-framework)
+- [7. Revision History](#7-revision-history)
+
+</details>
+
 ## Overview
 
 This framework is a modular C# / .NET 10 test automation platform for REST API, web UI and Android mobile-web testing. **Playwright** drives both the web UI and the API tests; **Appium** drives the mobile tests. Every suite runs on **xUnit v2 with Allure (`Allure.Xunit`)**. Source lives on GitHub, and CI/CD runs on Azure DevOps Pipelines. Results go to Allure, TRX, and an optional Elasticsearch sink.
@@ -85,6 +102,10 @@ Conventions (the same in every project):
 
 ---
 
+### Local system-under-test layer (R79)
+
+`TestTargets/TaskBoard` is a standalone ASP.NET Core API/UI application with no Core, vendor-adapter or xUnit reference. The existing `Tests` project references it, `Pages/TaskBoard` and the existing HTTP/UI adapters; local scenarios live in `Tests/Api/Local` and `Tests/UI/Web/Local` to verify a single workflow across both transports and both browser drivers. Per-test fixtures own loopback hosts, state, clients and sessions; no server is added to generic Core. See [Local target](LOCAL_TARGET.md) for lifecycle, commands and scope. The existing public-demo suites remain separate.
+
 ## 3. Core
 
 ### 3.1 Configuration
@@ -132,7 +153,7 @@ ILoggingService               IResultsPublisher
 
 - Provider selection is configured once per process before fixtures or services are created. Shared loggers, publishers and the HTTP Playwright driver live for that process; browser fixtures own class drivers and tests own sessions/clients. Configuration is fixed for the process lifetime. Loggers are cached per index format and the publisher once per run; the reachability probe is cached per URL, credentials, TLS profile/fingerprint, and timeout.
 - To add a provider, implement both factory interfaces in an adapter project, register them in its `IFrameworkPlugin`, pass the plugin to `Framework.Configure` in the test projects' `TestRunSetup`, and select it by name in `providers.json` ([provider guide](PLUGIN_ARCHITECTURE.md#5-writing-a-provider)).
-- **Run log file (R66):** `CreateLogger` wraps whichever logger was selected in `FileLoggingService`, which writes every line to the process's run log (`Core/Logging/Files`: `RunLog` opens one file per test project per run on first use and keeps the newest `KeepLast`, `RunLogSession` holds earlier lines until it opens, `RunLogFile` writes thread-safe, redacted, flushed lines) and then passes it on unchanged. Framework lines written before the first logger (provider selection, fallbacks, Elastic disabling itself) are held and written first, so a process that only discovers tests, or a project that never logs (`Tests/Unit`, `Tests/Contract`), creates no file. Configured by `File` in `logging-config.json`; see the [README](../README.md#run-log-file).
+- **Run log file (R66):** `CreateLogger` wraps whichever logger was selected in `FileLoggingService`, which writes every line to the process's run log (`Core/Logging/Files`: `RunLog` opens one file per test project per run on first use and keeps the newest `KeepLast`, `RunLogSession` holds earlier lines until it opens, `RunLogFile` writes thread-safe, redacted, flushed lines) and then passes it on unchanged. Framework lines written before the first logger (provider selection, fallbacks, Elastic disabling itself) are held and written first, so a process that only discovers tests, or a project that never logs (`Tests/Unit`, `Tests/Contract`), creates no file. Configured by `File` in `logging-config.json`; see the [README](REFERENCE.md#run-log-file).
 - Each test publishes one `LogMetadata` document (project, class, method, status, duration, reason, timing, browser, user) from `TestRunner`. A publish failure never fails the test.
 
 ---

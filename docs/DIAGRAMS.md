@@ -1,5 +1,8 @@
 # Flow Diagrams
 
+[← Project](../README.md) · [Documentation](README.md) · [Getting started](GETTING_STARTED.md) · [Local pilot](LOCAL_TARGET.md)
+
+
 How control and data move through the framework, drawn with [Mermaid](https://mermaid.js.org/) so GitHub renders them and they change in the same pull request as the code. Each diagram shows one idea and only the main path; the tables under them carry the details. The text reference is [ARCHITECTURE.md](ARCHITECTURE.md); mobile details are in [MOBILE_ARCHITECTURE.md](MOBILE_ARCHITECTURE.md).
 
 1. [Projects and layers](#1-projects-and-layers)
@@ -50,6 +53,19 @@ Exact references:
 | `Core.Mobile` (Appium) | `Core`, `Core.Ui.Selenium` (Appium reuses the WebDriver session) |
 
 ---
+
+### Local target boundary
+
+```mermaid
+flowchart LR
+    T["Tests/Api/Local + Tests/UI/Web/Local"] --> C["Core contracts + HTTP/UI adapters"]
+    T --> P["Pages.TaskBoard: driver-neutral interactions"]
+    P --> C
+    T --> S["TestTargets.TaskBoard: API + UI"]
+    S --> A["ASP.NET Core shared framework"]
+```
+
+The target has no dependency on Core or test runners. Each test starts one isolated loopback instance, uses HTTP and browser adapters against it, then disposes its clients/session and stops the host.
 
 ## 2. A web UI test run
 

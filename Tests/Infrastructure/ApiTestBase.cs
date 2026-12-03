@@ -1,7 +1,7 @@
 using System.Runtime.CompilerServices;
 using Core.Api;
-using Core.Configuration;
 using Core.Composition;
+using Core.Configuration;
 using Core.Logging;
 using Core.Testing;
 using Domain.Api.RestfulBooker;

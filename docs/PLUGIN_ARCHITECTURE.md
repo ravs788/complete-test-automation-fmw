@@ -1,10 +1,26 @@
 # Plug-and-Play Architecture
 
+[← Project](../README.md) · [Documentation](README.md) · [Getting started](GETTING_STARTED.md) · [Local pilot](LOCAL_TARGET.md)
+
+
 **Goal:** every external library the framework uses can be replaced or left out by changing configuration and a project reference, without touching test scenarios. This document is the target design, the current dependency inventory, and the rules for adding a provider. The work is tracked as R39–R48 in [REVIEW.md](REVIEW.md#plug-and-play-roadmap), one phase per pull request.
 
 **Status (2026-11-17):** all phases (0–7) done. The composition root exists (`Core/Composition`: `Framework.Configure`, `IFrameworkPlugin`, `ProviderRegistry`, `providers.json`); logging, results publishing and secrets are selected through it; Elasticsearch has moved out of `Core` into the `Core.Logging.Elastic` adapter; the Appium, Key Vault, RabbitMQ and Kafka code is in separate projects; reporting goes through `ITestReporter` with Allure in the `Core.Reporting.Allure` adapter and a built-in console reporter (phase 2); guardrail tests are in `Tests/Unit/Architecture/AdapterBoundaryTests`. API calls go through `IHttpTransport` with the Playwright adapter and a built-in `HttpClient` transport, both passing the same contract tests (phase 3). Retries go through `IRetryPolicy` with a built-in implementation and the `Core.Resilience.Polly` adapter (phase 4), and web UI goes through the UI contract in `Core/Ui` with the `Core.Ui.Playwright` adapter (phase 5), so **`Core` references no vendor package** (only Microsoft.Extensions.Configuration, an accepted platform dependency) and `Pages` doesn't reference Playwright. Phase 6 added a second web UI driver (`Core.Ui.Selenium`) and put Appium on the same contract (`appium` in `Core.Mobile`), so the mobile suite shares the web page objects. Phase 7 kept xUnit to a thin host layer and moved report labels to framework attributes, so scenario code imports no vendor library at all (checked by `TestHostBoundaryTests`).
 
 ---
+
+<details>
+<summary>On this page</summary>
+
+- [1. Target shape](#1-target-shape)
+- [2. Contracts](#2-contracts)
+- [3. Dependency inventory](#3-dependency-inventory)
+- [4. Design rules](#4-design-rules)
+- [5. Writing a provider](#5-writing-a-provider)
+- [6. Accepted dependencies](#6-accepted-dependencies)
+- [Adapter failure-path guarantees](#adapter-failure-path-guarantees)
+
+</details>
 
 ## 1. Target shape
 
