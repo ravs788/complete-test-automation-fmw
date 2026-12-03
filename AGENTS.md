@@ -1,11 +1,5 @@
 # Repository instructions
 
-## Personal defaults
-
-- Use NEMS MCP for Jira, Confluence, and other services available through NEMS MCP.
-- Use Playwright CLI in headed mode for test execution, unless the user has explicitly authorized an exception covering the work.
-- Close tabs opened for a Playwright CLI run as soon as they are no longer needed, and close browser windows opened for testing when the run is complete. Preserve unrelated user tabs and windows.
-
 ## Required reviews before every commit
 
 **Commit-request trigger:** Whenever the user asks to commit (including "commit", "commit these changes", "commit and push", or an amendment), automatically run all six review skills below (or only `$documentation-review` under the documentation-only exception) against the changes intended for that commit before invoking Git to create it. Do not require a separate request to review. A previous repository review does not replace this commit-specific review; reuse matching verification evidence only as described below. This rule applies on every branch and to future sessions that read this file.

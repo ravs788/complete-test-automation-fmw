@@ -1,5 +1,8 @@
 # Framework Review
 
+[← Project](../README.md) · [Documentation](README.md) · [Getting started](GETTING_STARTED.md) · [Local pilot](LOCAL_TARGET.md)
+
+
 Findings from the 2026-11-18 security review (R61–R65), the owner-requested facade design recommendation (2026-11-18, R60), the 2026-11-18 five-skill repository review (R54–R59; code, test, coverage, documentation and test modernization), the earlier 2026-11-18 solution and adapter review (R49–R53), the 2026-11-14 consistency review (see CHANGELOG), external architecture feedback on the Core layer (2026-11-17, R34–R38) and on replaceable adapters plus the owner's plug-and-play goal (2026-11-17, R39–R48; see [Plug-and-play roadmap](#plug-and-play-roadmap)), CI investigations (R31–R33) and the 2026-11-16 project review using the code-review, test-review, coverage-review, and documentation-review skills. Each item names the affected files, what's wrong and a suggested fix. Priority: **P1** fix soon · **P2** should do · **P3** good practice · **P4** nice to have.
 
 **How this list is maintained**
@@ -16,7 +19,7 @@ Findings from the 2026-11-18 security review (R61–R65), the owner-requested fa
 <details open>
 <summary>Show or hide this section</summary>
 
-No open items. R71–R76 were closed on 2026-12-03 after local verification and committed in `8441653`.
+No open items. R77–R80 were implemented and verified locally on 2026-12-04 on `feat/repository-polish-local-target`; these changes are not yet committed.
 
 </details>
 
@@ -41,12 +44,16 @@ No open items. R71–R76 were closed on 2026-12-03 after local verification and 
 ## Closed review items
 
 <details>
-<summary>Show the 70 closed items</summary>
+<summary>Show the 74 closed items</summary>
 
-70 closed items. Closure dates and verification history are preserved below.
+74 closed items. Closure dates and verification history are preserved below.
 
 | ID | Priority | Status | Closed in | Item | Area |
 |---|---|---|---|---|---|
+| R80 | P2 | Closed | 2026-12-04 · this commit | [Selenium resolves root-relative navigation as a file URL](#r80) | UI / adapter contracts |
+| R79 | P3 | Closed | 2026-12-04 · this commit | [Pilot a controlled local API and UI test target](#r79) | Test modernization / reliability |
+| R78 | P3 | Closed | 2026-12-04 · this commit | [Separate README onboarding from detailed reference](#r78) | Documentation / onboarding |
+| R77 | P3 | Closed | 2026-12-04 · this commit | [Complete repository presentation metadata and license attribution](#r77) | Documentation / repository metadata |
 | R76 | P4 | Closed | 2026-12-03 · `8441653` | [API cleanup reuses a failed token request](#r76) | Tests / API cleanup |
 | R75 | P2 | Closed | 2026-12-03 · `8441653` | [Test discovery deletes the previous run's Allure results](#r75) | Reporting / Allure |
 | R74 | P4 | Closed | 2026-12-03 · `8441653` | [API cleanup treats an unexpected DELETE status as success](#r74) | Tests / API cleanup |
@@ -119,6 +126,134 @@ No open items. R71–R76 were closed on 2026-12-03 after local verification and 
 | R1 | P1 | Closed | 2026-11-14 · `676a882` | [Elastic password committed in `logging-config.json`](#r1) | Security |
 
 ---
+
+</details>
+
+## Commit-specific six-skill review — 2026-12-04 (repository polish and local target)
+
+<details open>
+<summary>Reviewed staged scope, outcomes and verification limits</summary>
+
+Scope: the staged R77–R80 changes on `feat/repository-polish-local-target`, based on `20b3548`: standalone TaskBoard target, conventional API/UI local cases, shared fixture/page, root-relative Selenium fix, solution/CI/helper wiring, confirmed MIT attribution, project-only AGENTS.md and documentation/navigation changes. All six skills were performed by this agent; no independent reviewer or subagent is claimed. Native test/coverage authorization for this branch remains applicable. Mobile work is not resumed.
+
+| Skill | Outcome | Evidence / limits |
+|---|---|---|
+| Code review | No new blocking defect identified. R80's existing fix preserves base-relative/root/absolute navigation. Traced target startup/disposal, per-host state, browser/client ownership, fixture failure paths, shared reporter initialization and pipeline result staging. | Reused matching zero-warning build, 304 unit passes/2 broker skips, 10 local passes, 15 public passes, 44 browser-contract passes and 7 host-boundary passes from this task. Source implementation is unchanged since those runs; ApiTestBase change only reorders imports. Windows helper scopes delayed expansion after filter use; Windows execution remains unavailable. |
+| Test review | Tests assert persistence across API/UI boundaries, real deletion, invalid input, host-state separation, endpoint closure and app dependency boundaries. Explicit adapter combinations exercise both HTTP transports and both UI drivers. No sleeps, shared app state, swallowed assertions or modified architecture guard. | Current TRX evidence is reused from the final layout, not from the discarded separate test project. Helpers use a scratch fake-runner harness for argument composition; it is not claimed as browser/test execution. Startup failure cleanup and UI fetch-error presentation are not forced by an automated regression; normal disposal and invalid API paths are tested. |
+| Coverage review | Reused the final matching local Cobertura report with IncludeTestAssembly=true and mapped staged changed executable lines; table below. The root URI path and page interactions are measured. | Report covers local cases only, not all 44 browser contracts or the standalone entry point. Partial fallback coverage and error catches are explicit; no whole-solution percentage or complete branch-coverage claim. Optional startup-failure test belongs to R79's residual verification notes. |
+| Documentation review | Checked README/reference transfer, nav/contents links, project layout, commands, filters, labels, license attribution and project-only agent instructions. Fixed the reference PR filter to show local exclusion and added local target/case locations to CONTRIBUTING. | Markdown links/anchors, IDs/counts and source diagrams checked. Rendered Mermaid preview, Windows runtime and hosted CI remain unverified. Existing review history and mobile deferrals preserved. |
+| Test modernization | Kestrel loopback/OS-assigned ports, existing adapter contracts and retrying assertions fit this bounded pilot; no new NuGet dependency or runner migration required. Current Allure docs still support the retained xUnit v2/runner pairing. | Current primary documentation checked on 2026-12-04 (links below). Existing package pins were read, not claimed to be latest or upgraded. Native Coverlet settings use the documented v6.0.2 IncludeTestAssembly mechanism. |
+| Security review | No new security defect identified in the inspected scope. App binds only to IPv4 loopback, stores synthetic ephemeral data, validates titles and writes user text via textContent. CI introduces no permissions/secrets and stages local results before later runs clear their output. | Fresh direct/transitive NuGet advisory query for Tests.csproj against nuget.org reported no vulnerable packages. ASP.NET shared-runtime advisories and other environments are outside that package result; no blanket security/compliance claim. Existing R36/R65 verification gaps remain. |
+
+### Measured changed executable lines
+
+Reused `/private/tmp/r79-local-final/*/coverage.cobertura.xml`, produced by the final 10/10 headed local run on this implementation. `IncludeTestAssembly=true` was set. These are unique executable sequence-point lines intersecting staged added/modified ranges, not every physical source line.
+
+| File | Covered / measured changed lines | Uncovered / partially covered paths |
+|---|---|---|
+| Core/Ui/Selenium/WebDriverUiSession.cs | 2/2 | No-base fallback conditions on line 29 partial/unexecuted; the unchanged no-base behavior is not reached by the local matrix. Absolute data navigation is exercised by the separately reused shared contracts, without claiming merged instrumentation. |
+| Pages/TaskBoard/BoardPage.cs | 10/10 | No uncovered changed line in this report. |
+| TestTargets/TaskBoard/BoardHost.cs | 43/48 | WaitForShutdownAsync line 22 and startup catch/disposal/rethrow lines 59–62. Standalone startup/shutdown was manually verified in this task; startup failure was not forced. |
+| TestTargets/TaskBoard/Contracts/BoardItem.cs | 3/3 | No uncovered changed line. |
+| TestTargets/TaskBoard/Contracts/CreateItem.cs | 1/1 | No uncovered changed line. |
+| TestTargets/TaskBoard/Program.cs | 0/5 | Standalone entry point is not executed by the test host; verified separately through dotnet run and HTTP create/read, then shutdown. |
+| Tests/Fixtures/Local/LocalProviders.cs | 10/12 | Unknown-name guards, lines 15/22. Inputs are fixed theory arguments; accepted defensive guard gap. |
+| Tests/Infrastructure/LocalTestBase.cs | 16/16 | Normal setup/body/teardown measured; failed setup is not injected. |
+
+BoardHtml is a constant string and has no C# executable sequence point; browser workflow success is not a JavaScript branch-coverage measurement. Contracts, test rows, docs/config/project files and import-only changes are not conflated with production coverage. Optional R79 follow-up: a controlled startup-failure seam could test `Host_Should_DisposeApplication_WhenStartupFails`; UI fetch-error presentation could be exercised separately. These are verification gaps, not confirmed leaks or blockers for the pilot's demonstrated scenarios.
+
+### Security control applicability
+
+| Boundary / control | Outcome |
+|---|---|
+| Loopback listener / lifetime | Explicit IPAddress.Loopback + port 0; per-instance dictionary/ID state; normal endpoint release asserted. Startup exception disposal inspected statically, not fault-injected. |
+| Untrusted item text / browser execution | Title validation; textContent rather than HTML interpolation; same-origin fetches and CSP. Inline script is deliberately permitted for the constant demo script, so CSP is not claimed as the primary XSS defense. |
+| Secrets, authentication and transport | No app credentials, persistent customer data or new secret source. Unauthenticated HTTP is scoped to this loopback synthetic-data target, not recommended as a production authentication/TLS design. |
+| CI and artifacts | No added token rights or external service. Category filters reviewed, local Allure copied before public run, existing publication policy preserved. Effective hosted permissions/retention remain unverified under R65. |
+| Shell/process inputs | Trusted local helper arguments passed as quoted filter arguments; no new eval or downloaded execution. Unix helper argument harness passed; batch delayed expansion/CRLF statically checked, not executed on macOS. |
+| Dependencies | `dotnet list Tests/Tests.csproj package --vulnerable --include-transitive --no-restore --format json` completed using https://api.nuget.org/v3/index.json and reported no vulnerable packages. No claim that this scans shared-framework/runtime advisories. |
+| Production server authorization / compliance | Not assessed or claimed for the synthetic sample. No ASVS/NIST control-ID mapping or certification assertion. |
+
+Primary sources checked 2026-12-04: [Kestrel endpoints](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/servers/kestrel/endpoints?view=aspnetcore-10.0), [Uri base resolution](https://learn.microsoft.com/en-us/dotnet/api/system.uri.-ctor?view=net-10.0), [Playwright assertions](https://playwright.dev/dotnet/docs/test-assertions), [Allure xUnit prerequisites](https://allurereport.org/docs/xunit/), [Coverlet v6.0.2](https://github.com/coverlet-coverage/coverlet/blob/v6.0.2/Documentation/VSTestIntegration.md) and [OWASP safe DOM sinks](https://cheatsheetseries.owasp.org/cheatsheets/DOM_based_XSS_Prevention_Cheat_Sheet.html#rule-6---populate-the-dom-using-safe-javascript-functions-or-properties).
+
+The documentation fixes were revisited after staging; they describe the reviewed behavior and add no source/runtime change. No new R-number: corrections are tracked by R78/R79 and the existing R80 fix. Counts remain 80 findings: 74 closed, 0 open, 3 mobile-blocked, 2 verification-pending and 1 not reproduced. Final link/ledger/whitespace checks are recorded before commit. Hosted CI and Windows execution will require their actual environment after push; neither is claimed to have passed here.
+
+</details>
+
+## Repository polish and local target implementation — 2026-12-04
+
+<details open>
+<summary>Changes, layer decisions and verification</summary>
+
+- **Scope / authorization:** Based on `20b3548`, branch `feat/repository-polish-local-target`; preserves the previously uncommitted R77–R79 review comments. Owner requested all three fixes, confirmed license attribution and native .NET/coverage execution for this branch, then requested a separate application layer, conventional API/UI local folders, documentation polish and project-only AGENTS.md. No commit/push requested. GitHub description/topics are the only remote writes; no new website, CI service or external infrastructure was provisioned.
+- **Layering:** `TestTargets/TaskBoard` owns the sample app and its published API contracts with no Core/xUnit dependency. `Pages/TaskBoard` uses only the existing Core UI contract. The existing Tests project owns local scenarios under API/UI, with `Category=local`, shared fixtures and a root Infrastructure base. This follows the current test/page conventions and retains Allure, run logs and result publishing. No mobile files or hosted mobile execution changed; mobile remains deferred.
+- **Code review / implementation findings:** New R80 is a confirmed adapter defect found by the pilot, fixed and verified. The first standalone-test layout had 8 passes / 2 Selenium failures: root-relative `/` was interpreted as a file URL. Resolving against the base first fixes both browser combinations and preserves absolute data-page behavior (44 shared contract passes). During the requested folder move, the lifecycle architecture guard correctly rejected a base in Infrastructure.Local; moving the base into the existing Infrastructure namespace fixed the failure without editing the guard. The 7 host-boundary checks now pass unchanged.
+- **Documentation review:** R77/R78 fixed, including confirmed license, remote About metadata readback, concise README, full reference preservation, docs hub/navigation, updated CI descriptions, old link aliases and project-only AGENTS. README is 119 lines including compatibility anchors. All existing guide content/history remains in place. The docs index is optional navigation, not another reference manual. Full solution formatter also reordered two pre-existing using lines in ApiTestBase; no behavior change there.
+- **Modernization outcome:** R79 implemented using Kestrel on an OS-assigned IPv4 loopback port and the ASP.NET Core shared framework; no new NuGet package or Docker dependency. Fresh primary guidance was checked for [Kestrel endpoints](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/servers/kestrel/endpoints?view=aspnetcore-10.0) and [Playwright network behavior](https://playwright.dev/dotnet/docs/network). The pilot is a framework integration target, not evidence of production-app behavior or a zero-flake guarantee.
+- **Fresh build / formatting:** `dotnet build ci.slnf --no-restore -warnaserror -m:1 -nr:false` passed with 0 warnings/errors after the final layout changes. `dotnet format TestAutomationPlatform.slnx --no-restore` and the final `--verify-no-changes` check passed. Final validation checked 322 local Markdown links/fragments, balanced sections, all 80 finding anchors, descending closed IDs and 74 closed rows. No dependency versions changed.
+- **Fresh execution:** Unit suite **304 passed, 2 broker-dependent skips**, `/private/tmp/r77-r80-final-unit/final-unit.trx`. Host-boundary-only rerun **7/7**, `/private/tmp/r79-host-boundary-final`. Final `HEADLESS=false BROWSER=chrome PROVIDERS_Logging=console PROVIDERS_ResultsPublisher=console` local run used `--filter Category=local`, XPlat Code Coverage with IncludeTestAssembly=true and results under `/private/tmp/r79-local-final`: **10/10 passed**, about 6 s. HTTP_PROXY/HTTPS_PROXY were set to a closed loopback proxy, with NO_PROXY for localhost; this verifies the selected app paths without relying on public demos but does not block every possible browser background request. The public run with `--filter Category!=local` passed **15/15**, `/private/tmp/r77-r80-public-final`.
+- **Reused execution from this task:** **44/44** shared headed Playwright/Selenium contracts passed after the R80 production fix, before the later source-folder/reporting-only changes. Earlier 10/10 local results from the temporary separate test project are historical and are not the evidence for the final Tests.csproj arrangement.
+- **Reports / cleanup:** The final local run's 10 passing Allure results and coverage are retained under `/private/tmp/r79-local-final`; local run logs contain Start/Finish records. A previous shared report was preserved under `/private/tmp/r79-preserved-existing-report` before final runs. The standalone `dotnet run --project TestTargets/TaskBoard/TestTargets.TaskBoard.csproj` printed an ephemeral loopback URL, served HTML/CSP and API create/read, and exited on Ctrl+C; the port was confirmed closed. Browser cases dispose only their owned sessions/drivers.
+- **CI/helpers:** Added the local category run to Azure and stage its Allure output before running public examples. Unit/local/public/contract results remain in one Linux job. Public and nightly filters exclude local scenarios to keep the Selenium matrix out of WebKit runs. Unix helper syntax plus all/API/web/smoke filter composition passed in an isolated fake-dotnet harness. Windows batch keeps CRLF and disables delayed expansion while processing filters containing `!`; it was statically inspected but cannot be executed on this macOS host. No hosted pipeline was triggered.
+- **Limits / counts:** Mermaid sources and local links checked statically, not rendered in a browser. No mobile/device, real vault, new broker or artifact-permission verification performed. Existing R16/R32/R33, R36/R65 and R68 dispositions remain. **80 findings: 74 closed, 0 open, 3 mobile-blocked, 2 implemented with verification pending and 1 not reproduced.** This task did not claim a six-skill pre-commit review; that gate applies if a commit is requested.
+
+<a id="r80"></a>
+### R80. Selenium resolves root-relative navigation as a file URL
+
+- **Date / originating skill / scope:** 2026-12-04; `code-review`; observed during the R79 working-tree pilot based on `20b3548`.
+- **Priority / type / status:** P2; confirmed UI adapter correctness defect; Closed in the working tree.
+- **Evidence / trigger:** `Core/Ui/Selenium/WebDriverUiSession.cs:26–31` previously tried `Uri.TryCreate(url, Absolute)` before considering the session base. On this Unix host, `/` was accepted as a file URI; a board session with a valid loopback HTTP base navigated away from the app. Both Selenium matrix cases consequently saw no task items, while Playwright and API cases passed.
+- **Fix / consequence:** Resolve through `new Uri(baseUri, url)` first when a valid base exists; absolute URLs still replace the base, and root-relative paths retain HTTP origin. This restores the documented driver-neutral navigation behavior. No scheme-policy or mobile-specific implementation change was made.
+- **Verification:** The same root-opening local workflow now passes through all four HTTP/UI combinations; the shared driver contracts pass 44/44, including their absolute data-page navigation. The final local suite passes 10/10 and its coverage report is retained. The no-base-URI fallback remains unchanged. No mobile runtime verification is claimed.
+
+</details>
+
+## External framework feedback assessment — 2026-12-03
+
+<details open>
+<summary>Assessment, recommendations and evidence</summary>
+
+- **Scope / skills:** `documentation-review` and `test-modernization-skill`; clean main at `20b3548` plus read-only GitHub metadata/check-runs. Inspected LICENSE, README, Azure pipeline, UI/HTTP contract fixtures, mobile wrapper/options tests and the existing ledger. This is an assessment and review-record update, not authorization to implement every quoted recommendation. No code, CI, GitHub metadata or license changed; no tests, builds or measured coverage performed.
+- **Documentation outcome:** Confirmed empty GitHub description/homepage/topics and literal license attribution placeholders (R77); README is 541 lines and combines onboarding with detailed reference (optional R78). A missing website is not itself a defect when no project website exists.
+- **Modernization outcome:** A local application target is a useful bounded pilot (R79); existing HTTP loopback and data-page browser contracts already avoid demo-site dependencies for those framework checks. A local API alone does not serve the UI scenarios, and local targets do not establish zero flakiness. Avoid adding Docker solely for a small target if an owned loopback host suffices.
+- **CI feedback correction:** Azure already runs framework unit and both UI-driver contract suites and reports GitHub check-runs. GitHub currently reports build 174 successful for this reviewed revision. The premise that GitHub Actions is needed for GitHub checkmarks is not supported. A second workflow is optional portability work, with duplicated setup/runtime/maintenance to justify; no new finding or workflow is added. Authenticated Azure logs/artifacts were not inspected.
+- **Mobile feedback disposition:** `AppiumUiSession` inherits the shared WebDriver implementation, whose web behavior has shared browser contracts. MobileOptionsBuilder has existing unit tests. After mobile work is explicitly resumed, targeted command-executor doubles can supplement verification of gesture/capability translation, bounded scrolling and error propagation. These checks would not verify emulator boot, Appium/helper installation or device/browser compatibility, so they do not close R16/R32/R33. Reuse that deferred scope rather than creating a duplicate mobile item; no mobile work resumed.
+- **Sources checked 2026-12-03:** [GitHub topics](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/classifying-your-repository-with-topics), [Azure integration with GitHub](https://learn.microsoft.com/en-us/azure/devops/pipelines/repos/github?view=azure-devops), [Playwright guidance on controlled dependencies](https://playwright.dev/docs/best-practices#avoid-testing-third-party-dependencies), [ASP.NET Core integration testing](https://learn.microsoft.com/en-us/aspnet/core/test/integration-tests?view=aspnetcore-10.0). The attempted .NET-specific Playwright best-practices URL and UseKestrel API URL were inaccessible; no claim about a particular UseKestrel API/version is made. Applying the general dependency guidance to this framework is an architectural recommendation, not a measured reliability result.
+- **Current counts:** **79 findings: 70 closed, 3 open recommendations (R77–R79), 3 mobile-blocked, 2 implemented with verification pending (R36/R65) and 1 not reproduced (R68).** Older dated summaries retain their historical counts.
+
+<a id="r77"></a>
+### R77. Complete repository presentation metadata and license attribution
+
+- **Implementation / current status — 2026-12-04:** Closed in the working tree. Owner confirmed “2026 Ravi Shankar”; LICENSE now contains that attribution. GitHub description and the six requested topics were updated using gh and verified by readback. Homepage remains empty because no maintained project website exists; no placeholder website was invented. The remote metadata is already saved; the license change is not yet committed/pushed.
+
+- **Date / originating skills / reviewed scope:** 2026-12-03; `documentation-review`; revision `20b3548` and current GitHub repository metadata.
+- **Original priority / type / status:** P3; confirmed presentation/documentation gap; Open.
+- **Evidence:** `LICENSE:3` contains `[Year] [Your Name]`. `gh repo view ravs788/complete-test-automation-fmw --json description,homepageUrl,repositoryTopics,licenseInfo` returned empty description/homepage and no topics; GitHub recognizes the MIT license template. No legal-validity conclusion is made.
+- **Consequence:** Visitors see incomplete project attribution and have less context for finding or evaluating the repository.
+- **Proposed action:** Add a concise description and relevant topics (`dotnet`, `playwright`, `appium`, `test-automation`, `xunit`, `csharp`). Add a homepage only if an actual maintained project website exists. Replace license placeholders using the owner's confirmed copyright holder/year rather than inferring them from a Git username.
+- **Acceptance / verification:** GitHub readback shows the approved description/topics and any genuine homepage; LICENSE contains the confirmed attribution without placeholders. No remote write or attribution change was performed.
+
+<a id="r78"></a>
+### R78. Separate README onboarding from detailed reference
+
+- **Implementation / current status — 2026-12-04:** Closed in the working tree. README is now 119 lines (including compatibility anchors), focused on overview, architecture, quick start and links, with compact badges and a dependency diagram. Detailed material moved to docs/REFERENCE.md; known inbound run-log links point there and old README heading aliases remain. Added an optional docs/README.md navigation hub, consistent guide navigation and collapsible contents. Owner requested project-only agent instructions: removed the Personal defaults section from tracked AGENTS.md while preserving repository review rules. No personal/global instruction files were written. Root README and the docs index serve separate overview/navigation roles. Local file/fragment validation and commands were checked; Windows execution and rendered Mermaid preview remain unverified.
+
+- **Date / originating skills / reviewed scope:** 2026-12-03; `documentation-review`, `test-modernization-skill`; revision `20b3548`.
+- **Original priority / type / status:** P3; optional documentation/maintainability recommendation; Open. Length alone is not a correctness defect.
+- **Evidence:** README has 541 lines. Deep configuration starts at `README.md:175`, logging at `:260`, reporting at `:344`, infrastructure at `:427` and extension guidance at `:471`, alongside overview and quick start. docs/GETTING_STARTED.md, ARCHITECTURE.md, PLUGIN_ARCHITECTURE.md and SECURITY.md already provide destinations to reconcile before creating more copies.
+- **Consequence / action:** A newcomer must scan implementation reference to find the first useful commands, and duplicated facts can drift. Keep overview, a compact architecture snapshot, prerequisites/quick start and focused links in README; move or reconcile detailed reference in docs. Preserve security cautions and distinguish API/browser/mobile setup instead of shortening to an arbitrary line limit.
+- **Acceptance / verification:** A new contributor can find and follow the relevant quick-start path from README; moved material is retained once, local file links/anchors are checked and inbound links to removed README headings are updated or deliberately redirected. No README restructuring or execution was performed.
+
+<a id="r79"></a>
+### R79. Pilot a controlled local API and UI test target
+
+- **Implementation / current status — 2026-12-04:** Closed after local verification in the working tree. Standalone application is in TestTargets/TaskBoard, reusable page object in Pages/TaskBoard, API cases in Tests/Api/Local and browser cases in Tests/UI/Web/Local. Local providers live in Tests/Fixtures/Local; LocalTestBase sits beside the existing bases in Tests/Infrastructure, satisfying the unchanged architecture guard. Local cases share Tests.csproj and Category=local; no extra test assembly remains. New target references only the ASP.NET shared framework. Native cases cover both HTTP transports and all four HTTP/UI combinations, persistence, invalid input, separate host state, dependency boundaries and endpoint disposal. The Azure local step copies Allure results before the public run; public helpers/nightly filters exclude local cases. Final evidence: 10/10 headed local cases with coverage and closed outbound HTTP proxies/loopback bypass; 10 passing Allure results and run-log entries. This is not a claim of OS-level network isolation or zero flakiness. Standalone app HTML/CSP and API create/read were verified independently, then its process/port was closed. Hosted CI and Windows batch execution remain unverified. Initial integration failures and their fixes are recorded below.
+
+- **Date / originating skills / reviewed scope:** 2026-12-03; `test-modernization-skill`; revision `20b3548`.
+- **Original priority / type / status:** P3; optional architecture/reliability recommendation; Open. No fresh outage or measured flake rate is asserted.
+- **Evidence:** `Tests/testsettings.json:10–13` directs application scenarios to public TodoMVC, SauceDemo and Restful Booker hosts. Existing `Tests/Unit/Http/LoopbackHttpServer.cs:13–23` supports transport contracts, and `Tests/Contract/UiDriverContractTests.cs:13` supplies local HTML for UI contracts; these already protect part of the framework from external availability. Historical R20/R74 record network/cleanup problems on the public demos, without proving their current frequency.
+- **Proposed action:** Pilot a small suite-owned local API with isolated/resettable state and a minimal browser UI against it, outside generic Core. Reuse the current contracts/fixture lifecycle, use an ephemeral loopback endpoint and prove both HttpClient and Playwright can reach it. WebApplicationFactory's in-memory client is useful for an owned ASP.NET app but does not by itself expose an endpoint to a separate browser/Playwright process; select an appropriate HTTP host for those paths. Docker is an option rather than a prerequisite. Keep a small labelled public-demo smoke suite to retain real external integration examples.
+- **Acceptance / verification:** The chosen API and UI scenario pass against the controlled target with external demo access disabled, through the relevant adapters; concurrent tests isolate state and cleanup releases owned server/browser resources. Record runtime, failures and maintenance cost before expanding. This would reduce external dependencies, not guarantee zero flakiness. No app, package, container or CI change was implemented.
 
 </details>
 

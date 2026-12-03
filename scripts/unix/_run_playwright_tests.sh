@@ -13,6 +13,8 @@ set +e
 
 LABEL="${1:?label required}"
 FILTER="${2:-}"
+# Public demo helpers keep the local adapter matrix in its own Category=local run.
+FILTER="Category!=local${FILTER:+&($FILTER)}"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"

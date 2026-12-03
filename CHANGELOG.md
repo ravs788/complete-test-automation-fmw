@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-04: Repository presentation and local application pilot (R77–R79)
+
+- Complete the confirmed MIT attribution and GitHub description/topics.
+- Shorten README to onboarding and links; retain detailed material in docs/REFERENCE.md.
+- Separate the self-contained TaskBoard API/UI into TestTargets, with API/UI adapter scenarios in Tests/Api/Local and Tests/UI/Web/Local and an Azure CI step.
+
 ## 2026-12-03: Allure report fixes (R71–R76)
 
 - Each test keeps its Allure history across runs: the Start Time, End Time and Duration (s) parameters are marked excluded from the history ID (`ITestReporter.AddParameter(..., excludeFromHistory: true)`), R71.

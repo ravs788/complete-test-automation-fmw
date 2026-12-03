@@ -25,8 +25,9 @@ public class WebDriverUiSession : IUiSession, IScreenshots
 
     public Task NavigateAsync(string url)
     {
-        var target = Uri.TryCreate(url, UriKind.Absolute, out var absolute) ? absolute
-            : _baseUri is not null ? new Uri(_baseUri, url)
+        // Resolve against the base first: TryCreate("/", Absolute) can produce a file URI on Unix.
+        var target = _baseUri is not null ? new Uri(_baseUri, url)
+            : Uri.TryCreate(url, UriKind.Absolute, out var absolute) ? absolute
             : throw new UiException($"Could not navigate to {url}: it is relative and the session has no base URL.");
         WebDriverErrors.Run($"navigate to {target}", () => Driver.Navigate().GoToUrl(target));
         return Task.CompletedTask;

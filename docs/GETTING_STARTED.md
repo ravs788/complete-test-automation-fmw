@@ -1,9 +1,28 @@
 # Getting Started
 
+[← Project](../README.md) · [Documentation](README.md) · [Getting started](GETTING_STARTED.md) · [Local pilot](LOCAL_TARGET.md)
+
+
 How to set up and run the framework on **Windows**, **macOS** and **Linux**, and what each platform can and can't run.
 For the short version, see "Quick Start" in the root README.
 
 ---
+
+For the self-hosted API/UI pilot and its separate application layer, see [Local target](LOCAL_TARGET.md). It requires no public demo server or Docker; the full matrix needs an installed browser.
+
+<details>
+<summary>On this page</summary>
+
+- [1  What runs where](#1--what-runs-where)
+- [2  Common prerequisites](#2--common-prerequisites)
+- [3  Windows](#3--windows)
+- [4  macOS](#4--macos)
+- [5  Linux (Ubuntu / Debian)](#5--linux-ubuntu--debian)
+- [6  View the report](#6--view-the-report)
+- [7  Troubleshooting](#7--troubleshooting)
+- [8  Next steps](#8--next-steps)
+
+</details>
 
 ## 1  What runs where
 
@@ -91,7 +110,7 @@ scripts\windows\run_web_tests_gen_report.bat
 ```powershell
 # PowerShell
 $env:BROWSER = "firefox"; $env:HEADLESS = "false"
-dotnet test Tests/Tests.csproj
+dotnet test Tests/Tests.csproj --filter "Category!=local"
 ```
 
 ### Mobile (Android) on Windows
@@ -251,7 +270,7 @@ RABBITMQ_URI=amqp://guest:guest@localhost:5672/ KAFKA_BOOTSTRAP=localhost:9092 \
   dotnet test Tests/Unit/Tests.Unit.csproj --filter "Category=integration"
 ```
 
-**Where are the logs of my run?** In `TestResults/logs/` at the repo root: one file per run of `Tests` (API + web) or `Tests.UI.Mobile`, with every `[Start]` / `[Failed]` / `[Finish]` line (see [Run log file](../README.md#run-log-file)). The path is printed at the start of the run.
+**Where are the logs of my run?** In `TestResults/logs/` at the repo root: one file per run of `Tests` (API + web) or `Tests.UI.Mobile`, with every `[Start]` / `[Failed]` / `[Finish]` line (see [Run log file](REFERENCE.md#run-log-file)). The path is printed at the start of the run.
 
 **"Elasticsearch connection refused".** No action needed: logging falls back to the console, and the run log file keeps every line. To log to a cluster, run `docker compose up -d` (Elasticsearch on `localhost:9200`, Kibana on `localhost:5601`, no password). For another cluster, set `ELASTIC_URL`, plus `ELASTIC_USERNAME` / `ELASTIC_PASSWORD` if it needs them. Don't put credentials in `logging-config.json`.
 

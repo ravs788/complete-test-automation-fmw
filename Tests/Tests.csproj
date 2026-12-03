@@ -23,6 +23,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Core\Core.csproj" />
+    <ProjectReference Include="..\TestTargets\TaskBoard\TestTargets.TaskBoard.csproj" />
     <ProjectReference Include="..\Core\Http\Playwright\Core.Http.Playwright.csproj" />
     <ProjectReference Include="..\Core\Logging\Elastic\Core.Logging.Elastic.csproj" />
     <ProjectReference Include="..\Core\Reporting\Allure\Core.Reporting.Allure.csproj" />

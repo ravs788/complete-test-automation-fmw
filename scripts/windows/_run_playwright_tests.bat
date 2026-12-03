@@ -9,11 +9,13 @@ REM Usage: call scripts\windows\_run_playwright_tests.bat <label> ["filter"]
 REM Env:   BROWSER=chromium|chrome|msedge|firefox|webkit, HEADLESS=true|false
 REM ============================================================================
 
-setlocal EnableDelayedExpansion
+setlocal DisableDelayedExpansion
 cd /d "%~dp0..\.."
 
 set "LABEL=%~1"
 set "FILTER=%~2"
+REM Public demo helpers keep the local matrix in its own Category=local run.
+if "%FILTER%"=="" (set "FILTER=Category!=local") else (set "FILTER=Category!=local&(%FILTER%)")
 
 set "LOCAL_DOTNET=tools\dotnet\dotnet.exe"
 if exist "%LOCAL_DOTNET%" (set "DOTNET_CMD=%LOCAL_DOTNET%") else (set "DOTNET_CMD=dotnet")
@@ -40,6 +42,7 @@ if "%FILTER%"=="" (
     %DOTNET_CMD% test "%PROJECT%" --no-build --filter "%FILTER%" --logger "trx;LogFileName=%LABEL%.trx"
 )
 set TEST_EXIT=%ERRORLEVEL%
+setlocal EnableDelayedExpansion
 
 for /f "tokens=1" %%a in ("%date:/=-%") do set TODAY=%%a
 for /f "tokens=1" %%a in ("%time: =0%") do set NOW=%%a
@@ -65,4 +68,4 @@ echo Copy   exit code : %COPY_EXIT%
 echo Run Timestamp    : !TS!
 echo Results          : allure-results  (allure serve allure-results)
 echo ===================================================
-endlocal & exit /b %TEST_EXIT%
+endlocal & endlocal & exit /b %TEST_EXIT%

@@ -78,10 +78,10 @@ variables:
   # PR -> everything except the non-smoke SauceDemo tests, no coverage (faster)
   # main/release -> all tests + coverage
   ${{ if eq(variables['Build.Reason'], 'PullRequest') }}:
-    testFilterArgs: '--filter "FullyQualifiedName!~.SauceDemo.|Category=smoke"'
+    testFilterArgs: '--filter "Category!=local&(FullyQualifiedName!~.SauceDemo.|Category=smoke)"'
     coverageArgs: ""
   ${{ else }}:
-    testFilterArgs: ""
+    testFilterArgs: '--filter "Category!=local"'
     coverageArgs: '--collect "XPlat Code Coverage"'
 
 stages:
@@ -114,6 +114,19 @@ stages:
           - script: dotnet test Tests/Unit/Tests.Unit.csproj --configuration $(buildConfiguration) --no-build --logger "trx;LogFileName=unit_results.trx" $(coverageArgs)
             displayName: "Run Framework Unit Tests"
 
+          # R79: the task board starts its own loopback API/UI; every case owns isolated state and port.
+          - script: |
+              dotnet test Tests/Tests.csproj --configuration $(buildConfiguration) --no-build --filter "Category=local" --logger "trx;LogFileName=local_results.trx" $(coverageArgs)
+              rc=$?
+              mkdir -p "$(Build.ArtifactStagingDirectory)/allure-results"
+              cp -R "Tests/bin/$(buildConfiguration)/net10.0/allure-results/." "$(Build.ArtifactStagingDirectory)/allure-results/" 2>/dev/null || true
+              exit $rc
+            displayName: "Run Local API + UI Adapter Pilot"
+            env:
+              HEADLESS: "true"
+              PROVIDERS_Logging: "console"
+              PROVIDERS_ResultsPublisher: "console"
+
           # Each dotnet test run clears bin/.../allure-results when its first test starts (the Allure reporter's BeginRun, R39/R75), so
           # every run copies its results to the staging folder straight away.
           - script: |
@@ -140,7 +153,7 @@ stages:
               mkdir -p "$(Build.ArtifactStagingDirectory)/allure-results"
               for b in chromium firefox webkit; do
                 BROWSER=$b dotnet test Tests/Tests.csproj --configuration $(buildConfiguration) --no-build \
-                  --filter "FullyQualifiedName!~Tests.Api." --logger "trx;LogFileName=web_${b}_results.trx" || rc=1
+                  --filter "Category!=local&FullyQualifiedName!~Tests.Api." --logger "trx;LogFileName=web_${b}_results.trx" || rc=1
                 cp -R "Tests/bin/$(buildConfiguration)/net10.0/allure-results/." "$(Build.ArtifactStagingDirectory)/allure-results/" 2>/dev/null || true
               done
               exit $rc
@@ -154,7 +167,7 @@ stages:
               testResultsFormat: "VSTest"
               testResultsFiles: "**/*_results.trx"
               searchFolder: "$(System.DefaultWorkingDirectory)"
-              testRunTitle: "Unit + Playwright UI + API"
+              testRunTitle: "Unit + Local Pilot + Playwright UI + API"
               failTaskOnFailedTests: true
 
           - task: PublishCodeCoverageResults@2
