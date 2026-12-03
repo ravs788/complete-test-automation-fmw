@@ -2,7 +2,7 @@
 
 ## Reviews before committing
 
-A request to commit automatically triggers all six skills before Git creates the commit; no separate review request is needed.
+A request to commit automatically triggers all six skills before Git creates the commit; no separate review request is needed. Exception: when every staged file is Markdown documentation (`*.md`), only `documentation-review` runs. Any code, project, configuration or pipeline file in the commit, even a comment-only edit, requires all six.
 
 Follow the [required pre-commit reviews](../AGENTS.md#required-reviews-before-every-commit) on every branch: code, tests, coverage, documentation, test modernization, and security. Review the staged changes, complete the skills' applicable workflows, and report the outcomes and any remaining findings before the commit handoff. See AGENTS.md for scope, evidence, and exceptions. `code-review` and `security-review` are built into Claude Code; the other four skills are in [`.claude/skills/`](../.claude/skills/).
 

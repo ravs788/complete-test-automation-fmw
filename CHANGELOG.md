@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-03: Verification of R58, R61 and R66; documentation-only commit reviews
+
+- Verified and closed R61 (Elasticsearch/Kibana listen only on loopback; localhost works and the host's LAN address is refused), R58 (live RabbitMQ 3.13.7: the queue-removal assertion passes and rejects an existing queue, an unrelated 406 and a closed channel) and R66 (Azure run 170 published the `test-logs` artifact). R68 is still not reproduced: 290 unit tests passed with coverage and live brokers. Details in `docs/REVIEW.md`.
+- A commit whose staged files are all Markdown now needs only the documentation review; any other file still requires all six reviews (`AGENTS.md`, `docs/CONTRIBUTING.md`).
+
 ## 2026-12-03: Architecture review follow-ups
 
 - Move demo application settings to suite-owned configuration and guard the Core settings boundary (R34).

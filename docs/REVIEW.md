@@ -13,34 +13,34 @@ Findings from the 2026-11-18 security review (R61–R65), the owner-requested fa
 
 ## Active review items
 
-9 items: 1 open, 3 blocked and 5 implemented with verification pending.
+6 items: 1 open, 3 blocked and 2 implemented with verification pending.
 
 | ID | Priority | Status | Closed in | Item | Area |
 |---|---|---|---|---|---|
 | R32 | P2 | Blocked (mobile work deferred) | – | [Android emulator doesn't finish booting on the hosted Mac within 300 s](#r32) | CI / mobile |
 | R33 | P2 | Blocked (mobile work deferred) | – | [Appium's 20 s helper-app install timeout is too short for the hosted emulator](#r33) | CI / mobile |
-| R61 | P2 | Implemented (verification pending) | – | [Local logging stack publishes unauthenticated ports beyond loopback](#r61) | Security / local infrastructure |
 | R16 | P3 | Blocked (mobile work deferred) | – | [Mobile suite not in CI](#r16) | CI |
-| R58 | P3 | Implemented (verification pending) | – | [RabbitMQ queue-removal test accepts unrelated exceptions](#r58) | Tests / messaging |
 | R65 | P3 | Implemented (verification pending) | – | [Define an artifact sensitivity and publication policy](#r65) | Security hardening / diagnostics |
-| R66 | P3 | Implemented (verification pending) | – | [Test-run logs are not kept anywhere (console only)](#r66) | Logging / diagnostics |
 | R68 | P3 | Open (not reproduced) | – | [Messaging unit tests hang when coverage is collected locally](#r68) | Tests / coverage |
 | R36 | P4 | Implemented (verification pending) | – | [No secret-provider abstraction (e.g. Key Vault) behind SettingsLoader](#r36) | Security / configuration |
 
 ## Closed review items
 
-61 closed items. Closure dates and verification history are preserved below.
+64 closed items. Closure dates and verification history are preserved below.
 
 | ID | Priority | Status | Closed in | Item | Area |
 |---|---|---|---|---|---|
-| R70 | P3 | Closed | 2026-12-03 · this commit | [Make run lifetime and service ownership explicit](#r70) | Architecture / composition |
-| R69 | P3 | Closed | 2026-12-03 · this commit | [Retention failures can disable the new run log](#r69) | Logging / reliability |
-| R67 | P4 | Closed | 2026-12-03 · this commit | [Log lines are formatted and redacted twice (run log file + console)](#r67) | Logging / simplification |
+| R70 | P3 | Closed | 2026-12-03 · `9e933a6` (PR #46) | [Make run lifetime and service ownership explicit](#r70) | Architecture / composition |
+| R69 | P3 | Closed | 2026-12-03 · `9e933a6` (PR #46) | [Retention failures can disable the new run log](#r69) | Logging / reliability |
+| R67 | P4 | Closed | 2026-12-03 · `9e933a6` (PR #46) | [Log lines are formatted and redacted twice (run log file + console)](#r67) | Logging / simplification |
+| R66 | P3 | Closed | 2026-12-03 · fixed in `349766b` (PR #45), verified in Azure run 170 on `1603f09` | [Test-run logs are not kept anywhere (console only)](#r66) | Logging / diagnostics |
 | R64 | P2 | Closed | 2026-11-18 · `3b2d62a` | [Manual authentication headers can cross redirect destinations](#r64) | Security / HTTP adapters |
 | R63 | P2 | Closed | 2026-11-18 · `3b2d62a` | [Remote Elastic endpoints accept Basic credentials over HTTP](#r63) | Security / transport |
 | R62 | P2 | Closed | 2026-11-18 · `3b2d62a` | [Diagnostic sinks expose credential-bearing URLs and exception messages](#r62) | Security / logging |
-| R60 | P3 | Closed | 2026-12-03 · this commit | [Move scenario orchestration from page objects to a facade workflow API](#r60) | Architecture / test design |
+| R61 | P2 | Closed | 2026-12-03 · fixed in `3b2d62a`, verified on `1603f09` | [Local logging stack publishes unauthenticated ports beyond loopback](#r61) | Security / local infrastructure |
+| R60 | P3 | Closed | 2026-12-03 · `9e933a6` (PR #46) | [Move scenario orchestration from page objects to a facade workflow API](#r60) | Architecture / test design |
 | R59 | P3 | Closed | 2026-11-18 · `572cad6` | [Setup and dependency documentation contradicts current implementation](#r59) | Documentation |
+| R58 | P3 | Closed | 2026-12-03 · fixed in `572cad6`, verified on `1603f09` | [RabbitMQ queue-removal test accepts unrelated exceptions](#r58) | Tests / messaging |
 | R57 | P2 | Closed | 2026-11-18 · `572cad6` | [HTTP providers resolve base URLs without trailing slashes differently](#r57) | HTTP / adapter contracts |
 | R56 | P2 | Closed | 2026-11-18 · `572cad6` | [Selenium CheckAsync can succeed without checking the element](#r56) | UI / adapter contracts |
 | R55 | P2 | Closed | 2026-11-18 · `572cad6` | [Selenium role locators differ from Playwright semantics](#r55) | UI / adapter contracts |
@@ -63,7 +63,7 @@ Findings from the 2026-11-18 security review (R61–R65), the owner-requested fa
 | R38 | P4 | Closed | 2026-11-17 · `cf18aa0` | [Mobile driver bootstrapping can't be reused outside the mobile test project](#r38) | Architecture / mobile |
 | R37 | P4 | Closed | 2026-11-17 · `8a6dc6d` | [No data / infrastructure helpers (database, message queue) with cleanup tracking](#r37) | Test infrastructure |
 | R35 | P3 | Closed | 2026-11-17 · `1b8f9d3` | [No central retry / polling policy; retries are hand-written per class](#r35) | Resilience |
-| R34 | P3 | Closed | 2026-12-03 · this commit | [Core contains app-specific code, so it can't be shared as a domain-agnostic package](#r34) | Architecture |
+| R34 | P3 | Closed | 2026-12-03 · `9e933a6` (PR #46) | [Core contains app-specific code, so it can't be shared as a domain-agnostic package](#r34) | Architecture |
 | R31 | P2 | Closed | 2026-11-17 · `4304475` | [Allure history download never finds a report, so every build is "partially succeeded"](#r31) | CI / reporting |
 | R30 | P3 | Closed | 2026-11-16 · `5cdb42c` | [Mobile troubleshooting omits explicit UDID selection](#r30) | Documentation |
 | R29 | P2 | Closed | 2026-11-16 · `5cdb42c` | [Shared mobile settings pin a specific emulator](#r29) | Mobile / configuration |
@@ -96,6 +96,22 @@ Findings from the 2026-11-18 security review (R61–R65), the owner-requested fa
 | R1 | P1 | Closed | 2026-11-14 · `676a882` | [Elastic password committed in `logging-config.json`](#r1) | Security |
 
 ---
+
+## Docker verification — 2026-12-03
+
+Owner asked to verify implemented-but-unverified items using Docker, now available locally. Scope: `main` at `1603f09` (after PRs #45/#46), Docker Desktop 4.19.0 / Engine 23.0.5 on macOS 27.2.1. This was runtime verification only (R66 used the hosted build's logs); no review skill was run and no source file changed.
+
+| Item | Result |
+|---|---|
+| [R61](#r61) | **Closed.** Resolved and live bindings are loopback-only; localhost 200, host LAN address refused on 9200 and 5601. |
+| [R58](#r58) | **Closed.** Live test passes; temporary edits show an existing queue, an unrelated 406 and a closed channel all fail the assertion. |
+| [R68](#r68) | Still open (not reproduced). Full unit project with coverage and live brokers: 290 passed, 0 skipped, no hang. CI half of acceptance still pending. |
+| [R66](#r66) | **Closed** (owner follow-up, same day). Azure run 170 on `1603f09`: 15/15 web+API tests passed and the `test-logs` artifact was published with one 4,877-byte file. Contents not downloaded; see R66. |
+| R36, R65 | Unchanged; owner asked to leave them pending. They need a real Azure Key Vault and identity (R36) or effective Azure artifact access/retention settings (R65). |
+
+**Documentation review (pre-commit, documentation-only exception):** Scope: working-tree changes to `docs/REVIEW.md`, `AGENTS.md`, `docs/CONTRIBUTING.md` and `CHANGELOG.md` on `docs/verify-r58-r61-r68`, based on `1603f09`. Every staged file is Markdown, so under the new AGENTS.md exception only `documentation-review` ran. Checked the new rule against CONTRIBUTING.md and the trigger text, the ledger tables against details and counts (6 active, 64 closed; anchors `#r58`, `#r61`, `#r66`, `#r68` resolve), and README/SECURITY/DIAGRAMS/GETTING_STARTED statements about loopback bindings, broker tests and `test-logs` (still accurate). Fixed during review: the closed-table entries for R34, R60, R67, R69 and R70 still said "this commit" after merging; they now cite `9e933a6` (PR #46), confirmed from that commit's diff. Added a CHANGELOG entry for the rule change and verifications. No new R-number; no remaining documentation findings. `docs/SECURITY.md` still points to R61–R65 for outstanding environment verification, which stays true for R65.
+
+**Limits:** no second physical host for R61 (the LAN-address check from the same host stands in for it); no new hosted CI run was triggered (R66 used the existing run 170). Docker Desktop's VM first had to be fully restarted: it had stopped earlier in the day after a boot that stalled after mounting its disk. Docker Desktop 4.19.0 is old for this macOS version, so updating it is advisable; that is an environment note, not a framework finding. Counts: **70 findings: 64 closed, 1 open (R68), 3 mobile-blocked, 2 implemented with verification pending (R36, R65).**
 
 ## Commit-specific six-skill review — 2026-12-03 (architecture follow-ups)
 
@@ -526,7 +542,9 @@ Goal (owner, 2026-11-17): every external library replaceable, plug and play. Dir
 <a id="r61"></a>
 ### R61. Local logging stack publishes unauthenticated ports beyond loopback
 
-- **Status / type:** Implemented (verification pending), 2026-11-18; security fixes in `3b2d62a` on `fix/security-r61-r65`. Original `security-review` assessment scope is preserved above.
+- **Status:** Closed, 2026-12-03. Fixed in `3b2d62a`; runtime-verified on `main` at `1603f09` (Docker Desktop 4.19.0, Engine 23.0.5, macOS 27.2.1).
+- **Docker verification — 2026-12-03:** `docker compose config` resolves both ports with `host_ip: 127.0.0.1`. After `docker compose up -d`, `docker inspect` shows `HostIp 127.0.0.1` for 9200 and 5601, and `lsof` shows Docker's listeners only on `127.0.0.1:9200` and `127.0.0.1:5601` (IPv4 loopback; no wildcard or IPv6 listener). `http://127.0.0.1:9200/` and `:5601/` returned 200; the same ports on the host's LAN address were refused (curl exit 7). A separate second machine was not used: the LAN-address check from the host stands in for it, and is sufficient because nothing listens on a non-loopback address. The stack was stopped afterwards (`docker compose down`, volume kept).
+- **Prior status / type:** Implemented (verification pending), 2026-11-18; security fixes in `3b2d62a` on `fix/security-r61-r65`. Original `security-review` assessment scope is preserved above.
 - **Implementation:** Compose now explicitly binds both ports to 127.0.0.1. Parsed YAML asserts the exact Elasticsearch/Kibana bindings.
 - **Verification / remaining checks:** Docker is unavailable here. Verify the resolved Compose configuration and localhost/authorized second-host connectivity on a Docker-capable host before closing.
 - **Where:** `docker-compose.yml:14`, `:23` and `:36`.
@@ -786,6 +804,8 @@ Goal (owner, 2026-11-17): every external library replaceable, plug and play. Dir
 <a id="r68"></a>
 ### R68. Messaging unit tests hang when coverage is collected locally
 
+- **Live-broker coverage run — 2026-12-03 (`main` at `1603f09`):** with RabbitMQ 3.13.7 and Kafka 3.8.0 running in Docker (`RABBITMQ_URI`, `KAFKA_BOOTSTRAP` set), `dotnet test Tests/Unit/Tests.Unit.csproj -c Release --collect "XPlat Code Coverage" --blame-hang-timeout 90s --blame-hang-dump-type mini` completed in about 13 s: **290 passed, 0 skipped**, Cobertura report written, no hang and no dump. This is the first local coverage run with the broker integration tests actually running instead of skipped. Still not reproduced, so the item stays open only for the CI half of its acceptance criterion (coverage completing on the hosted Linux agent).
+
 - **Investigation / current status — 2026-12-03:** Open (not reproduced). No speculative messaging or coverage-exclusion change was made. Full coverage on this branch completed with 287 passed / 2 broker skips both with and without the blame collector; after the additional suite-settings regression, final coverage completed with 288 passed / 2 skips. An isolated archive of unmodified base revision `9677fe1` also completed with coverage (281 passed / 2 skips), using SDK 10.0.404. The base run used `--blame-hang-timeout 45s --blame-hang-dump-type mini`; no hang occurred and no dump was generated. Commands/results are recorded in the implementation summary above. This establishes current local completion, not the historical cause or hosted CI behavior. Keep the original observation and capture a dump if it recurs.
 
 - **Status:** Open, 2026-12-03. Found by `coverage-review` during the R66 pre-commit review; verification gap, not a confirmed defect in the messaging code.
@@ -799,10 +819,12 @@ Goal (owner, 2026-11-17): every external library replaceable, plug and play. Dir
 
 - **Owner reconfirmation — 2026-12-03:** Include file logging among the architectural review comments. Reuse R66 because the current revision already implements configurable per-run file logging; complete the outstanding hosted `test-logs` artifact verification and address the separate R69 retention failure. This request adds review comments, with no source implementation change or new verification claim.
 
-- **Status:** Implemented (verification pending), 2026-12-03, on `feat/run-log-file` (this commit). Owner request: write each test run's log to a file and show an example.
+- **Status:** Closed, 2026-12-03. Fixed in `349766b` (merged in PR #45, `9677fe1`); hosted publication verified in Azure Pipelines run 170 (pipeline 22, `main` at `1603f09`, individual CI, succeeded).
+- **Hosted verification — 2026-12-03:** read through `az devops` (build timeline and step logs). In the Linux web job, "Run Playwright UI + API Tests" reported 15 passed, 0 failed, 0 skipped. "Upload Test Run Logs" (Publish Pipeline Artifacts 1.279.0) succeeded with no issues: "Processed 1 files from /home/runner/work/1/s/TestResults/logs successfully", "Uploaded 4,877 out of 4,877 bytes", "Associated artifact 301 with build 170". The run's artifact list contains `test-logs` with `allure-results`, `allure-report` and the coverage report. **Limit:** the artifact's contents were not downloaded. The CLI's ArtifactTool crashed and the content URL rejected the CLI's credentials (TF400813), so the hosted file's lines are inferred from the same code's local 15-test log, not read. Artifact reader permissions and retention belong to R65 and were not checked.
+- **Prior status:** Implemented (verification pending), 2026-12-03, on `feat/run-log-file` (`349766b`). Owner request: write each test run's log to a file and show an example.
 - **Implementation:** `Core/Logging/Files`: `RunLog` (one file per run of each test project that logs, `TestResults/logs/<project>-<yyyyMMdd-HHmmss>-<pid>.log`, keeps the newest `KeepLast` = 20; `Create` is testable), `RunLogSession` (opens on the first logger; holds up to 1,000 earlier lines with their times, then reports how many were dropped; keeps lines written while opening), `RunLogFile` (thread-safe, redacted, flushed lines; line breaks incl. NEL/U+2028/U+2029 continue indented; metadata as redacted JSON; write failures ignored) and `FileLoggingService` (decorator added by `LoggingServiceFactory.CreateLogger`). `Framework.Configure`, `ProviderFallback` and Elastic's mid-run disable message also write to it. `File` section in `logging-config.json`; `test-logs` artifact in the web CI job.
 - **Verification so far:** Release build of `ci.slnf` with warnings as errors; 281 framework tests passed (26 new), 2 live-broker cases skipped. Headed Chromium web + API run: 15/15 passed, one log with all 15 `[Start]`/`[Finish]` pairs, API cleanups and the Elastic fallback. Forced failure (`TESTS_TodoMvc__BaseUrl` pointed at a missing page): `[Failed]` with Playwright's call log, indented. `dotnet test --list-tests` wrote no file (the IDE's discovery process had created a stray file before the open was deferred). No browsers left running. Changed-line coverage: see the 2026-12-03 review summary.
-- **Remaining:** a hosted CI run that publishes the `test-logs` artifact. `Tests/Unit` and `Tests/Contract` create no logger, so they write no log; the mobile job doesn't publish its log while mobile work is deferred (R16).
+- **Remaining (resolved 2026-12-03, run 170):** a hosted CI run that publishes the `test-logs` artifact. `Tests/Unit` and `Tests/Contract` create no logger, so they write no log; the mobile job doesn't publish its log while mobile work is deferred (R16).
 - **Where (problem):** `Core/Logging/LoggingServiceFactory.cs`, `Core/Logging/Console/ConsoleLoggingService.cs` (console only), `Core/Testing/TestRunner.cs` (the lines that were lost), `azure-pipelines.yml`. **Changed by the fix:** `Core/Logging/Files/*` (new), `Core/Logging/FileLogSection.cs` (new), `LoggingConfig.cs`, `LoggingConfigProvider.cs`, `LoggingServiceFactory.cs`, `ProviderFallback.cs`, `Core/Composition/Framework.cs`, `Core/Logging/Elastic/ElasticLoggingService.cs`, `logging-config.json`, `azure-pipelines.yml`, `Tests/Unit/Logging/RunLog*Tests.cs`.
 - **Problem:** with `"Logging": "elastic"` and no Elasticsearch server (the usual local and CI case), every logger falls back to console. xUnit v2 doesn't capture `Console` output, so the `[Start]` / `[Failed]` / `[Finish]`, cleanup, retry and provider-fallback lines are not in the `.trx`, not in Allure and not on disk. After a run there's no log to read.
 - **Fix:** keep a plain-text log file per test run (per test process), written next to whichever logging provider is selected: a decorator around `ILoggingService`, added in `LoggingServiceFactory`, so console and Elastic keep working unchanged. Configurable in `logging-config.json` (`File.Enabled`, `File.Directory`), overridable with `LOGGING_File__*`; secrets redacted like every other sink. CI publishes the folder as an artifact.
@@ -840,7 +862,9 @@ Goal (owner, 2026-11-17): every external library replaceable, plug and play. Dir
 <a id="r58"></a>
 ### R58. RabbitMQ queue-removal test accepts unrelated exceptions
 
-- **Status:** Implemented (verification pending), 2026-11-18; implemented in `572cad6` on `fix/review-r54-r59`.
+- **Status:** Closed, 2026-12-03. Fixed in `572cad6`; runtime-verified on `main` at `1603f09` against RabbitMQ 3.13.7 in Docker (`RABBITMQ_URI=amqp://guest:guest@localhost:5672/`, .NET SDK 10.0.400, Release).
+- **Live-broker verification — 2026-12-03:** the unmodified integration test passed (all 7 RabbitMQ tests passed, none skipped). Temporary, reverted edits to the check showed the assertion rejects the wrong outcomes: (A) passively checking a queue that still exists failed with "No exception was thrown"; (B1) an unrelated channel error of the same exception type (redeclaring the topic exchange as fanout, 406 PRECONDITION_FAILED) failed with "Expected: 404, Actual: 406"; (B2) a closed checking channel failed the exact-type check (`AlreadyClosedException`). After `git checkout` the file had no diff and the test passed again. A first attempt at (A), re-declaring the `amq.gen-*` name, failed for an unrelated reason (403 reserved prefix) and was discarded. That attempt closed the admin channel, so its `finally` couldn't delete the temporary exchange; the container was removed afterwards.
+- **Prior status:** Implemented (verification pending), 2026-11-18; implemented in `572cad6` on `fix/review-r54-r59`.
 - **Implementation / evidence:** The passive-declaration check now requires OperationInterruptedException and broker reply code 404. The solution builds with warnings as errors. The live RabbitMQ case was skipped in the framework run because RABBITMQ_URI is unset; neither Docker nor rabbitmq-server is available locally.
 - **Remaining verification:** Run the integration case against a broker and confirm missing-queue, existing-queue and unrelated-channel-error outcomes. This item is not closed by compilation or the skipped test.
 - **Where:** `Tests/Unit/Messaging/RabbitMqListenerIntegrationTests.cs:39`.
