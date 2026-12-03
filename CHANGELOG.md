@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-03: Allure report fixes (R71–R76)
+
+- Each test keeps its Allure history across runs: the Start Time, End Time and Duration (s) parameters are marked excluded from the history ID (`ITestReporter.AddParameter(..., excludeFromHistory: true)`), R71.
+- `allure-categories.json` now sorts failed and broken tests by cause (timeouts and waits, HTTP and network errors, assertion failures, broken tests); the old rules used an unsupported field and listed every test in both categories, R72.
+- Per-test setup and teardown in `UiTestBase` and `ApiTestBase` run as `Setup: …` / `Teardown: …` report steps, so their time is visible separately from the test body, R73.
+- Booking cleanup (`Domain.Api.RestfulBooker.BookingCleanup`) logs unexpected DELETE statuses as errors and retries a rejected token once with a fresh one, R74.
+- The previous run's Allure results are cleared when the first test starts (`Framework.BeginRunOnce`, called by `TestRunner`), not when the framework is configured. Test discovery in an IDE or with `--list-tests` no longer empties the results folder, which had produced an empty report. The fixtures and base classes also start the run, so a test that fails in setup keeps its result and stale results are still cleared; a failure to clear is logged as a warning, R75.
+- Cleanup no longer reuses a failed token request (`Tests.Infrastructure.CleanupAuth`), R76.
+- Validation: Release build; 297 unit tests passed (2 live-broker cases skipped), including 9 new tests (6 of them fail with the fixes reverted); two headed Chromium web + API runs passed 15/15 with all 15 history IDs equal across runs; a forced real timeout failure was categorised as "Timeouts and waits" with its screenshot and trace; synthetic failures each landed in exactly one expected category. R75: 301 unit tests passed (4 new `RunStartTests`, all failing with the once-only guard removed); `--list-tests` left an existing results folder untouched, and the next headed run cleared it and wrote all 15 results. After the code review: 304 unit tests passed (3 new `CleanupAuthTests`); with the browser launch broken, a full run kept the 8 setup failures next to the 7 API passes, and a UI-only run still cleared the stale results; the setup failures land in "Broken tests (setup, data, framework)".
+
 ## 2026-12-03: Verification of R58, R61 and R66; documentation-only commit reviews
 
 - Verified and closed R61 (Elasticsearch/Kibana listen only on loopback; localhost works and the host's LAN address is refused), R58 (live RabbitMQ 3.13.7: the queue-removal assertion passes and rejects an existing queue, an unrelated 406 and a closed channel) and R66 (Azure run 170 published the `test-logs` artifact). R68 is still not reproduced: 290 unit tests passed with coverage and live brokers. Details in `docs/REVIEW.md`.

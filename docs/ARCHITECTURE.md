@@ -144,8 +144,10 @@ xUnit v2 creates a new test-class instance per test and has no teardown hook tha
 ### 4.1 Web UI (`Tests/UI/Web`)
 
 ```text
-Class start   BrowserFixture.InitializeAsync → Framework.UiDrivers.LaunchAsync → launch browser (Settings.Browser)
-Per test      UiTestBase.InitializeAsync → driver.NewSessionAsync(BaseUrl, default timeout) → IUiSession
+Class start   BrowserFixture.InitializeAsync → Framework.BeginRunOnce (first time only: clear last run's results, R75)
+                                         → Framework.UiDrivers.LaunchAsync → launch browser (Settings.Browser)
+Per test      UiTestBase.InitializeAsync, as report step "Setup: open browser session" (R73)
+                                       → driver.NewSessionAsync(BaseUrl, default timeout) → IUiSession
                                        → ITracing.StartAsync (Trace = on-failure | on)
               [Fact] public Task X() => RunAsync(async () => { ... })
                 └─ TestRunner.RunAsync(logger, "ui-web", class, [CallerMemberName], browser)
@@ -153,8 +155,8 @@ Per test      UiTestBase.InitializeAsync → driver.NewSessionAsync(BaseUrl, def
                      ├─ body: page objects + Mothers/Builders + Report.Step + Ui.Expect
                      ├─ UiException → Assert.Fail (Allure shows "failed", not "broken")
                      ├─ on failure: IScreenshots + ITracing → report → rethrow
-                     └─ finally: Allure Start/End/Duration → log [Finish] → publish LogMetadata
-              UiTestBase.DisposeAsync → session.DisposeAsync()
+                     └─ finally: Start/End/Duration parameters (excluded from history, R71) → log [Finish] → publish LogMetadata
+              UiTestBase.DisposeAsync, as report step "Teardown: close browser session" → session.DisposeAsync()
 Class end     BrowserFixture.DisposeAsync → driver.DisposeAsync() (closes the browser)
 ```
 
@@ -164,7 +166,7 @@ The SauceDemo checkout pilot uses `Tests.Workflows.SauceDemo.CheckoutFacade` for
 
 ### 4.2 API (`Tests/Api`)
 
-`ApiFixture` holds the settings (no browser; the transport is created per test). `ApiTestBase` creates an `ApiClient` per test and disposes it afterwards, first running its `CleanupTracker` (which deletes every booking created through `CreateBookingAsync`, last first); tests use `RunAsync(async () => ...)` and `GetAuthHeadersAsync()` for PUT/PATCH/DELETE.
+`ApiFixture` holds the settings (no browser; the transport is created per test) and, like `BrowserFixture`, starts the run's report once (`Framework.BeginRunOnce`, R75). `ApiTestBase` creates an `ApiClient` per test and disposes it afterwards, first running its `CleanupTracker` (which deletes every booking created through `CreateBookingAsync`, last first, through `BookingCleanup`: unexpected statuses are logged as errors and a rejected token is refreshed once, R74). Both run as `Setup:` / `Teardown:` report steps (R73); tests use `RunAsync(async () => ...)` and `GetAuthHeadersAsync()` for PUT/PATCH/DELETE.
 
 ### 4.3 Mobile (`Tests/UI/Mobile`)
 

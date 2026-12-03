@@ -30,6 +30,8 @@ public static class TestRunner
     /// <summary>Async hooks, e.g. a Playwright screenshot on failure.</summary>
     public static async Task RunAsync(TestRunInfo info, Func<Task> body, Func<Task> onFailureAsync, Func<Task>? cleanupAsync = null)
     {
+        // The first test of the run clears the previous run's report results; discovery never gets here (R75).
+        Framework.BeginRunOnce();
         var logger = info.Logger;
         var startTime = DateTime.Now;
         var stopwatch = Stopwatch.StartNew();
@@ -78,11 +80,12 @@ public static class TestRunner
 
     private static void AddTiming(DateTime startTime, DateTime endTime, string duration)
     {
-        // Reporters are best effort (ITestReporter): outside a reported test these calls do nothing.
+        // Reporters are best effort (ITestReporter): outside a reported test these calls do nothing. The values change
+        // every run, so they're excluded from the test's identity in the report's history (R71).
         var reporter = Framework.Reporter;
-        reporter.AddParameter("Start Time", startTime.ToString("yyyy-MM-dd HH:mm:ss.fff"));
-        reporter.AddParameter("End Time", endTime.ToString("yyyy-MM-dd HH:mm:ss.fff"));
-        reporter.AddParameter("Duration (s)", duration);
+        reporter.AddParameter("Start Time", startTime.ToString("yyyy-MM-dd HH:mm:ss.fff"), excludeFromHistory: true);
+        reporter.AddParameter("End Time", endTime.ToString("yyyy-MM-dd HH:mm:ss.fff"), excludeFromHistory: true);
+        reporter.AddParameter("Duration (s)", duration, excludeFromHistory: true);
     }
 
     private static void Publish(TestRunInfo info, string status, string reason, DateTime startTime, DateTime endTime, string duration)

@@ -14,8 +14,12 @@ public class BrowserFixture : IAsyncLifetime
 
     public SuiteSettings Settings => SuiteConfigurationProvider.Current;
 
-    public async Task InitializeAsync() =>
+    public async Task InitializeAsync()
+    {
+        // Start the run's report (once per run) before anything can fail, so a launch failure's result is kept (R75).
+        Framework.BeginRunOnce();
         _driver = await Framework.UiDrivers.LaunchAsync(new UiLaunchOptions(Settings.Browser, Settings.Headless));
+    }
 
     /// <summary>A fresh session (new cookies and storage, one page) for <paramref name="baseUrl"/>.</summary>
     public Task<IUiSession> NewSessionAsync(string baseUrl, float? defaultTimeoutMs = null) =>

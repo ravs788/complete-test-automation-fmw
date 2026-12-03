@@ -20,7 +20,7 @@ public sealed class ConsoleTestReporter : ITestReporter
     {
     }
 
-    public void AddParameter(string name, string value)
+    public void AddParameter(string name, string value, bool excludeFromHistory = false)
     {
     }
 

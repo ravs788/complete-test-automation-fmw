@@ -8,5 +8,8 @@ namespace Tests.Fixtures;
 /// </summary>
 public class ApiFixture
 {
+    /// <summary>A test is about to run: start the run's report (once per run), R75.</summary>
+    public ApiFixture() => Core.Composition.Framework.BeginRunOnce();
+
     public SuiteSettings Settings => SuiteConfigurationProvider.Current;
 }

@@ -1,6 +1,7 @@
 using System.Runtime.CompilerServices;
 using Core.Api;
 using Core.Configuration;
+using Core.Composition;
 using Core.Logging;
 using Core.Testing;
 using Domain.Api.RestfulBooker;
@@ -18,6 +19,7 @@ public abstract class ApiTestBase : IClassFixture<ApiFixture>, IAsyncLifetime
 {
     protected ApiTestBase(ApiFixture fixture)
     {
+        Framework.BeginRunOnce(); // R75: before anything in this test can fail
         Fixture = fixture;
         Logger = LoggingServiceFactory.CreateLogger("api-logs-{0:yyyy.MM.dd}");
     }
@@ -30,10 +32,12 @@ public abstract class ApiTestBase : IClassFixture<ApiFixture>, IAsyncLifetime
     /// <summary>Things this test created; removed after the test (bookings are registered automatically).</summary>
     protected CleanupTracker Cleanup { get; } = new();
 
-    private Task<IReadOnlyDictionary<string, string>>? _cleanupAuth;
+    private CleanupAuth? _cleanupAuth;
 
-    public async Task InitializeAsync() =>
-        Client = await ApiClient.CreateAsync(Api.BaseUrl, Fixture.Settings.Resilience.Http, message => Logger.Info(message));
+    // Setup and teardown run as report steps, so their time shows separately from the test body (R73).
+    public Task InitializeAsync() =>
+        Framework.Reporter.StepAsync("Setup: create API client", async () =>
+            Client = await ApiClient.CreateAsync(Api.BaseUrl, Fixture.Settings.Resilience.Http, message => Logger.Info(message)));
 
     public async Task DisposeAsync()
     {
@@ -42,8 +46,11 @@ public abstract class ApiTestBase : IClassFixture<ApiFixture>, IAsyncLifetime
             return;
         }
 
-        await Cleanup.RunAsync(message => Logger.Error(message));
-        await Client.DisposeAsync();
+        await Framework.Reporter.StepAsync("Teardown: delete test data and close API client", async () =>
+        {
+            await Cleanup.RunAsync(message => Logger.Error(message));
+            await Client.DisposeAsync();
+        });
     }
 
     /// <summary>
@@ -55,14 +62,13 @@ public abstract class ApiTestBase : IClassFixture<ApiFixture>, IAsyncLifetime
         var created = await Client.PostAsync<CreatedBooking>("booking", booking)
                       ?? throw new InvalidOperationException("POST booking returned no body.");
         var id = created.BookingId;
-        Cleanup.Add($"DELETE booking/{id}", async () =>
-        {
-            // One token for all of this test's cleanups.
-            var auth = await (_cleanupAuth ??= GetAuthHeadersAsync());
-            var response = await Client.SendRawAsync("DELETE", $"booking/{id}", headers: auth);
-            // 404/405: the test already deleted it.
-            Logger.Info($"[Cleanup] DELETE booking/{id} -> {response.Status}");
-        });
+        // One token for all of this test's cleanups, replaced if the API stops accepting it (R74).
+        Cleanup.Add($"DELETE booking/{id}", () => BookingCleanup.DeleteAsync(
+            Client,
+            id,
+            fresh => (_cleanupAuth ??= new CleanupAuth(GetAuthHeadersAsync)).GetAsync(fresh),
+            message => Logger.Info(message),
+            message => Logger.Error(message)));
         return created;
     }
 
