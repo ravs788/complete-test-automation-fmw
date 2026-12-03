@@ -8,7 +8,7 @@
 
 ## Required reviews before every commit
 
-**Commit-request trigger:** Whenever the user asks to commit (including "commit", "commit these changes", "commit and push", or an amendment), automatically run all six review skills below against the changes intended for that commit before invoking Git to create it. Do not require a separate request to review. A previous repository review does not replace this commit-specific review; reuse matching verification evidence only as described below. This rule applies on every branch and to future sessions that read this file.
+**Commit-request trigger:** Whenever the user asks to commit (including "commit", "commit these changes", "commit and push", or an amendment), automatically run all six review skills below (or only `$documentation-review` under the documentation-only exception) against the changes intended for that commit before invoking Git to create it. Do not require a separate request to review. A previous repository review does not replace this commit-specific review; reuse matching verification evidence only as described below. This rule applies on every branch and to future sessions that read this file.
 
 Before creating any commit in this repository, on any branch, apply all six skills:
 
@@ -21,7 +21,9 @@ Before creating any commit in this repository, on any branch, apply all six skil
 
 `$code-review` and `$security-review` are Claude Code's built-in skills. The other four are defined in this repository under `.claude/skills/<name>/SKILL.md` (`test-review`, `coverage-review`, `documentation-review`, `test-modernization-skill`), so the gate works on any machine that checks out the repo.
 
-This requirement includes documentation-only commits, follow-up commits, and amendments. Read each skill's instructions and perform its workflow; merely listing a skill or reading its SKILL.md does not count as completing the review.
+**Documentation-only exception:** when every staged file is a Markdown documentation file (`*.md`, such as README, CHANGELOG, `docs/`, AGENTS.md or a skill's SKILL.md), run only `$documentation-review`; the other five reviews are not required. Any other staged file, including comment-only edits to code, project or pipeline files, requires all six. In the commit handoff, give the documentation-review outcome and state that the documentation-only exception applied.
+
+This requirement includes follow-up commits and amendments. Read each skill's instructions and perform its workflow; merely listing a skill or reading its SKILL.md does not count as completing the review.
 
 Review the exact staged changes plus the surrounding implementation/configuration needed to understand their impact. Scope the reviews to the change rather than automatically repeating a whole-solution audit. If a skill finds no applicable changes, report that conclusion with a brief reason after inspecting the staged diff. The modernization assessment must include the current online research required by that skill, proportionate to the change. The security review must assess applicable controls across the changed code/configuration and relevant trust boundaries, verify standards/advisory claims against current primary sources, and record unverified or inapplicable controls explicitly. Keep security checks in code-review and deduplicate overlapping findings with security-review.
 
