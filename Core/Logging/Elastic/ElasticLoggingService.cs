@@ -123,7 +123,9 @@ public class ElasticLoggingService : ILoggingService
         if (!_disabledWarned)
         {
             _disabledWarned = true;
-            System.Console.Error.WriteLine($"[ElasticLoggingService] Elastic logging disabled for '{_indexFormat}', logging to the console instead: {reason}");
+            var message = $"[ElasticLoggingService] Elastic logging disabled for '{_indexFormat}', logging to the console instead: {reason}";
+            System.Console.Error.WriteLine(message);
+            Files.RunLog.Write("WARN", "framework", message);
         }
     }
 

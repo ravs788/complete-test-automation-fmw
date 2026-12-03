@@ -7,4 +7,7 @@ namespace Core.Logging;
 public sealed record LoggingConfig
 {
     public ElasticSection Elastic { get; init; } = new();
+
+    /// <summary>The run log file (R66).</summary>
+    public FileLogSection File { get; init; } = new();
 }

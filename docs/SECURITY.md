@@ -32,11 +32,13 @@ Azure manual runs expose two parameters for the Linux web/API job:
 | Parameter | Default | Sensitive-run choice |
 |---|---|---|
 | `diagnosticArtifactMode` | `standard` | `restricted`: disable automatic web captures and built-in reporter attachments |
-| `publishWebDiagnostics` | `true` | `false`: suppress web TRX/coverage publication and Allure artifact upload/history/generation |
+| `publishWebDiagnostics` | `true` | `false`: suppress web TRX/coverage publication, Allure artifact upload/history/generation and the `test-logs` run log artifact |
 
 Normal test execution and its exit code still gate the job when publication is disabled. These parameters do not remove Azure build logs or change server-side access/retention. Configure and verify those controls in Azure for the applicable project, identities and data; this repository cannot attest to their effective settings. For sensitive push/scheduled suites, set appropriate YAML defaults rather than relying on manual-run selection.
 
 Mobile and Windows helper publication retain their existing job configuration. Mobile work remains deferred (R16/R32/R33); the new web-job parameters do not claim to harden or verify mobile captures. Direct driver use or third-party reporters outside the shared web base/built-in reporters must enforce the capture policy themselves.
+
+**Run log files (R66).** Every API/web/mobile run writes `TestResults/logs/*.log` (text, redacted like the other sinks). Line breaks inside a message (CR, LF, NEL, U+2028/U+2029) continue as indented lines, so logged input can't forge a separate entry. The files use the default file permissions of the machine, include stack traces with local paths, and are kept per `File.KeepLast` (20 by default). `DIAGNOSTIC_ARTIFACTS=restricted` doesn't stop them; `publishWebDiagnostics=false` stops CI publishing them, and `LOGGING_File__Enabled=false` stops writing them.
 
 Before using non-demo sensitive data, verify capture suppression with synthetic data and confirm effective artifact/log reader permissions and retention. Keep raw traces restricted: they may include DOM snapshots, source, and network headers/bodies. Do not attempt to sanitize trace ZIPs by string replacement.
 

@@ -1,6 +1,7 @@
 using Core.Configuration;
 using Core.Http;
 using Core.Logging;
+using Core.Logging.Files;
 using Core.Reporting;
 using Core.Resilience;
 using Core.Security;
@@ -91,9 +92,11 @@ public static class Framework
             SettingsLoader.SecretProvider = secrets;
         }
         reporter.BeginRun();
-        System.Console.WriteLine(
+        var selection =
             $"[Providers] {ProviderKinds.Logging}={settings.Logging}, {ProviderKinds.ResultsPublisher}={settings.EffectiveResultsPublisher}, " +
-            $"{ProviderKinds.Secrets}={string.Join(" > ", settings.EffectiveSecrets)}, {ProviderKinds.Reporting}={settings.Reporting}, {ProviderKinds.Http}={settings.Http}, {ProviderKinds.Resilience}={settings.Resilience}, {ProviderKinds.Ui}={settings.Ui}, {ProviderKinds.MobileUi}={settings.MobileUi}");
+            $"{ProviderKinds.Secrets}={string.Join(" > ", settings.EffectiveSecrets)}, {ProviderKinds.Reporting}={settings.Reporting}, {ProviderKinds.Http}={settings.Http}, {ProviderKinds.Resilience}={settings.Resilience}, {ProviderKinds.Ui}={settings.Ui}, {ProviderKinds.MobileUi}={settings.MobileUi}";
+        System.Console.WriteLine(selection);
+        RunLog.Write("INFO", "framework", selection);
         return registry;
     }
 

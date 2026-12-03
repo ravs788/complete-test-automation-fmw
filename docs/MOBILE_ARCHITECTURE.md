@@ -72,7 +72,7 @@ The file is copied to the output directory. Property names match the C# records.
 | `IOS` | `AutomationName`, `App`, `BundleId`, `BrowserName` | Needs macOS + Xcode |
 | `Behavior` | `NoReset`, `FullReset`, `AcceptAlertsAutomatically` | `NoReset` (default true) also sets Chromedriver's `androidKeepAppDataDir`, so Chrome's data isn't cleared before each web session |
 
-Logging is configured in the repository-wide `logging-config.json`, like the other suites.
+Logging is configured in the repository-wide `logging-config.json`, like the other suites, including the run log file (`TestResults/logs/Tests.UI.Mobile-….log`). The mobile CI job doesn't publish it yet; mobile CI changes are deferred (R16).
 
 ---
 

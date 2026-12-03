@@ -83,7 +83,7 @@ sequenceDiagram
 | New context + page | Fresh cookies and storage for every test; tracing is on unless `Trace` is `off` or `DIAGNOSTIC_ARTIFACTS=restricted`. |
 | Test steps | `Report.Step(...)` around assertions; page objects (on the UI contract), Mothers/Builders and `Ui.Expect(...)`; `GotoAsync` retries navigation (`Resilience.Navigation`). |
 | Test failed | A `UiException` (missed `Ui.Expect`, element never actionable) is reported as a failure (not "broken"); after the screenshot and trace are attached, the exception is rethrown so the test fails. |
-| Finish | The result goes to the selected reporter (Allure by default) and, as `LogMetadata`, to Elasticsearch or the console. With `Trace = on` the trace is attached even on success. |
+| Finish | The result goes to the selected reporter (Allure by default) and, as `LogMetadata`, to Elasticsearch or the console. With `Trace = on` the trace is attached even on success. The `[Start]` / `[Failed]` / `[Finish]` lines are also in the run log file (`TestResults/logs`). |
 
 ---
 
@@ -170,7 +170,7 @@ flowchart LR
 |---|---|---|---|
 | `ProvidersSettings` | `providers.json` | `PROVIDERS_` | – |
 | `TestSettings` | `testsettings.json` | `TESTS_` | `BROWSER`, `HEADLESS`, `TRACE` |
-| `LoggingConfig` | `logging-config.json` | `LOGGING_` | `ELASTIC_URL`, `ELASTIC_USERNAME`, `ELASTIC_PASSWORD`, `ELASTIC_CERT_FINGERPRINT` |
+| `LoggingConfig` (Elastic, run log `File`) | `logging-config.json` | `LOGGING_` | `ELASTIC_URL`, `ELASTIC_USERNAME`, `ELASTIC_PASSWORD`, `ELASTIC_CERT_FINGERPRINT` |
 | `MobileSettings` | `mobilesettings.json` | `MOBILE_` | `APPIUM_URL`, `DEVICE_NAME` |
 
 `__` in an env var name means nesting (`TESTS_Resilience__Http__MaxRetries`). Secret providers are the `Secrets` list in `providers.json`, tried in order: `environment` by default; add `azure-keyvault` (with `KEYVAULT_URI` set) to use Key Vault after the environment.
@@ -210,7 +210,7 @@ flowchart LR
 
 | Job | Publishes |
 |---|---|
-| Linux | When `publishWebDiagnostics=true`: TRX, `allure-results`, `allure-report` (with history from the latest `main` build) |
+| Linux | When `publishWebDiagnostics=true`: TRX, `allure-results`, `allure-report` (with history from the latest `main` build), `test-logs` (run log files) |
 | Android | `mobile-results`: TRX, Allure results, Appium, emulator and logcat logs |
 | Windows | `windows-helper-verification` |
 
