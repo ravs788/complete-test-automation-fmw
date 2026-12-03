@@ -33,6 +33,10 @@ public static class RunLog
     /// <param name="startedUtc">Run start, in the file name and header.</param>
     /// <param name="processId">Test process id, in the file name, so parallel processes never share a file.</param>
     public static RunLogFile? Create(FileLogSection settings, string rootDirectory, string project, DateTime startedUtc, int processId)
+        => Create(settings, rootDirectory, project, startedUtc, processId, DeleteOldLogs);
+
+    internal static RunLogFile? Create(FileLogSection settings, string rootDirectory, string project, DateTime startedUtc, int processId,
+        Action<string, string, int> prune)
     {
         if (!settings.Enabled)
         {
@@ -40,7 +44,14 @@ public static class RunLog
         }
 
         var directory = Path.IsPathRooted(settings.Directory) ? settings.Directory : Path.Combine(rootDirectory, settings.Directory);
-        DeleteOldLogs(directory, project, keep: settings.KeepLast - 1);
+        try
+        {
+            prune(directory, project, settings.KeepLast - 1);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            System.Console.Error.WriteLine(DiagnosticRedactor.Redact($"[RunLog] Could not prune old logs: {ex.Message}"));
+        }
         return new RunLogFile(
             Path.Combine(directory, $"{project}-{startedUtc:yyyyMMdd-HHmmss}-{processId}.log"),
             [
@@ -69,9 +80,9 @@ public static class RunLog
             {
                 file.Delete();
             }
-            catch (IOException)
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                // Still open (e.g. a parallel run of the same project): leave it for the next run.
+                // Open or undeletable old file: leave it for a later run without blocking the new log.
             }
         }
     }

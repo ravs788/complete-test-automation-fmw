@@ -7,6 +7,7 @@ using Core.Security;
 using Core.Testing;
 using Core.Ui;
 using Core.Ui.Capabilities;
+using Tests.Configuration;
 using Tests.Fixtures;
 
 namespace Tests.Infrastructure;
@@ -26,7 +27,7 @@ public abstract class UiTestBase : IClassFixture<BrowserFixture>, IAsyncLifetime
     }
 
     protected BrowserFixture Fixture { get; }
-    protected TestSettings Settings => Fixture.Settings;
+    protected SuiteSettings Settings => Fixture.Settings;
     protected ILoggingService Logger { get; }
 
     /// <summary>This test's browser session (isolated cookies and storage, one page).</summary>

@@ -90,8 +90,8 @@ Conventions (the same in every project):
 ### 3.1 Configuration
 
 - **One mechanism:** `SettingsLoader.Load<T>(dir, file, prefix, aliases)` (Microsoft.Extensions.Configuration) binds a record from the JSON file, then environment variables with the prefix (`__` = nesting), then aliases. Values of the form `secret://NAME` are then resolved by `SettingsLoader.SecretProvider` (`Core.Security.ISecretProvider`; chosen by name in `providers.json` `Secrets`, tried in order: `environment` by default, plus `azure-keyvault` from the `Core.Security.AzureKeyVault` adapter in `Core/Security/AzureKeyVault/`).
-- **Playwright tests:** `ConfigurationProvider.Current`: `Tests/testsettings.json` from the output directory, `TESTS_*`, aliases `BROWSER` / `HEADLESS`. `TestSettings` holds `Browser`, `Headless`, `DefaultTimeoutMs` and one section per app (`TodoMvc`, `SauceDemo`, `RestfulBooker` incl. credentials).
-- **Providers (R40):** `ProvidersConfigProvider.Current`: `providers.json` (found by walking up from the run directory), `PROVIDERS_*`. It names the provider for `Logging`, `ResultsPublisher` (default: same as `Logging`) and `Secrets` (ordered list). Each test project's `TestRunSetup` module initializer is the composition root: `Framework.Configure(new ElasticLoggingPlugin(), new AzureKeyVaultPlugin())` registers the adapters it references (plus the built-in console and environment providers) in a `ProviderRegistry`, wires the selected secret providers into `SettingsLoader`, and prints the selection once. Selecting a secret provider that isn't registered fails at startup with the registered names. See [PLUGIN_ARCHITECTURE.md](PLUGIN_ARCHITECTURE.md).
+- **Playwright tests:** `SuiteConfigurationProvider.Current`: `Tests/testsettings.json` from the output directory, `TESTS_*`, aliases `BROWSER` / `HEADLESS`. `Core.Configuration.TestSettings` holds reusable browser, timeout, trace and resilience options. `Tests.Configuration.SuiteSettings` extends it with `TodoMvc`, `SauceDemo` and `RestfulBooker`; `SuiteConfigurationProvider` uses the shared loader and aliases. New application sections belong to the suite, so adding an app does not change Core.
+- **Providers (R40):** `ProvidersConfigProvider.Current`: `providers.json` (found by walking up from the run directory), `PROVIDERS_*`. It names the provider for `Logging`, `ResultsPublisher` (default: same as `Logging`) and `Secrets` (ordered list). Each test project's `TestRunSetup` module initializer is the composition root (configuration succeeds once per process; subsequent calls are rejected): `Framework.Configure(new ElasticLoggingPlugin(), new AzureKeyVaultPlugin())` registers the adapters it references (plus the built-in console and environment providers) in a `ProviderRegistry`, wires the selected secret providers into `SettingsLoader`, and prints the selection once. Selecting a secret provider that isn't registered fails at startup with the registered names. See [PLUGIN_ARCHITECTURE.md](PLUGIN_ARCHITECTURE.md).
 - **Logging:** `LoggingConfigProvider.Current`: `logging-config.json` (found by walking up from the run directory), `LOGGING_*`, aliases `ELASTIC_URL` / `ELASTIC_USERNAME` / `ELASTIC_PASSWORD` / `ELASTIC_CERT_FINGERPRINT`. Credentials only come from the environment. The `File` section configures the run log file (R66).
 - **Mobile:** `Core.Mobile.Configuration.MobileSettingsProvider.Current`: `Tests/UI/Mobile/mobilesettings.json`, `MOBILE_*`, aliases `APPIUM_URL` / `DEVICE_NAME`.
 
@@ -130,7 +130,7 @@ ILoggingService               IResultsPublisher
   └─ wrapped by FileLoggingService (decorator) → RunLog: TestResults/logs/<project>-<time>-<pid>.log
 ```
 
-- Loggers are cached per index format and the publisher once per run; the reachability probe is cached per URL, credentials, TLS profile/fingerprint, and timeout.
+- Provider selection is configured once per process before fixtures or services are created. Shared loggers, publishers and the HTTP Playwright driver live for that process; browser fixtures own class drivers and tests own sessions/clients. Configuration is fixed for the process lifetime. Loggers are cached per index format and the publisher once per run; the reachability probe is cached per URL, credentials, TLS profile/fingerprint, and timeout.
 - To add a provider, implement both factory interfaces in an adapter project, register them in its `IFrameworkPlugin`, pass the plugin to `Framework.Configure` in the test projects' `TestRunSetup`, and select it by name in `providers.json` ([provider guide](PLUGIN_ARCHITECTURE.md#5-writing-a-provider)).
 - **Run log file (R66):** `CreateLogger` wraps whichever logger was selected in `FileLoggingService`, which writes every line to the process's run log (`Core/Logging/Files`: `RunLog` opens one file per test project per run on first use and keeps the newest `KeepLast`, `RunLogSession` holds earlier lines until it opens, `RunLogFile` writes thread-safe, redacted, flushed lines) and then passes it on unchanged. Framework lines written before the first logger (provider selection, fallbacks, Elastic disabling itself) are held and written first, so a process that only discovers tests, or a project that never logs (`Tests/Unit`, `Tests/Contract`), creates no file. Configured by `File` in `logging-config.json`; see the [README](../README.md#run-log-file).
 - Each test publishes one `LogMetadata` document (project, class, method, status, duration, reason, timing, browser, user) from `TestRunner`. A publish failure never fails the test.
@@ -159,6 +159,8 @@ Class end     BrowserFixture.DisposeAsync → driver.DisposeAsync() (closes the 
 ```
 
 Each test gets fresh cookies and storage while the browser is launched once per class. Test classes run in parallel (xUnit's default).
+
+The SauceDemo checkout pilot uses `Tests.Workflows.SauceDemo.CheckoutFacade` for cart preparation and checkout operations. Tests retain the returned pages and assert cart contents, intermediate screens and completion explicitly. The facade owns no session and applies no retries or failure handling; the existing page objects retain UI mechanics and report steps.
 
 ### 4.2 API (`Tests/Api`)
 
@@ -215,7 +217,7 @@ Locally, `scripts/{windows,unix}/run_*_gen_report` run all / API / web tests thr
 
 ## 6. Extending the Framework
 
-- **New web app or feature:** page objects in `Pages/<App>/`, models in `Domain/Models/<App>/`, a Builder + Mother per entity in `Domain/TestData/<App>/`, the app's URL in `testsettings.json` / `TestSettings`, an `<App>TestBase : UiTestBase` and tests in `Tests/UI/Web/<App>/`.
+- **New web app or feature:** page objects in `Pages/<App>/`, models in `Domain/Models/<App>/`, a Builder + Mother per entity in `Domain/TestData/<App>/`, the app's URL in `testsettings.json` / `Tests.Configuration.SuiteSettings`, an `<App>TestBase : UiTestBase` and tests in `Tests/UI/Web/<App>/`.
 - **New API:** models in `Domain/Models/<Service>/`, a Builder + Mother per entity in `Domain/TestData/<Service>/`, service-specific helpers (e.g. auth) in `Domain/Api/<Service>/`, and tests in `Tests/Api/` inheriting `ApiTestBase`.
 - **New logging sink:** implement `ILoggingProviderFactory` and `IResultsPublisherFactory` in an adapter project, register them in its `IFrameworkPlugin`, and select the sink with `"Logging"` in `providers.json`. The run log file wraps it automatically.
 - **New mobile screen:** reuse or add a page object in `Pages/<App>/` (inherit `BasePage`, UI contract) and add tests in `Tests/UI/Mobile/<App>/` inheriting `MobileTestBase`.

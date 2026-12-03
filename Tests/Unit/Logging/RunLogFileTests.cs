@@ -39,6 +39,24 @@ public sealed class RunLogFileTests : IDisposable
         return File.ReadAllLines(file.Path);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Create_Should_KeepLogging_WhenRetentionFails(bool denied)
+    {
+        // Arrange
+        var settings = new FileLogSection { Directory = _directory };
+
+        // Act
+        using var file = RunLog.Create(settings, _directory, "Tests", DateTime.UtcNow, 42,
+            (_, _, _) => throw (denied ? new UnauthorizedAccessException("retention denied") : new IOException("retention failed")));
+        Assert.NotNull(file);
+        file.Write("INFO", "api", "new run remains observable");
+
+        // Assert
+        Assert.Contains("new run remains observable", File.ReadAllText(file.Path));
+    }
+
     [Fact]
     public void RunLogFile_Should_CreateFolder_And_WriteHeaderThenLevelCategoryAndMessage()
     {

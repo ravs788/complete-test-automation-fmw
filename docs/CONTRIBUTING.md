@@ -25,7 +25,7 @@ One rule everywhere: **`<Layer>/<App>/`** for app-specific code, the layer root 
 | `[Theory]` cases | a `[MemberData]` source in the test class, built from Builders/Mothers (plain values, so each case is its own test) |
 | Large scenario tables, captured payloads, data owned outside the code | `Tests/test-data/<App>/<TestClass>/<Scenario>.json`, loaded with `TestDataLoader` (the exception, not the default) |
 | An API-specific helper (auth, …) | `Domain/Api/<Service>/` |
-| Settings | a `sealed record` + a cached `…Provider` (see `Core/Configuration`); secrets as `secret://NAME`, never literal values |
+| Settings | a `sealed record` (suite settings may extend reusable `TestSettings`) + a cached `…Provider` (see `Core/Configuration`); secrets as `secret://NAME`, never literal values |
 | Database access in a test | `Core.Data.DbConnectionFactory` + `DbTestScope` (rolls back by default); the provider package goes in the test project, never in Core |
 | Anything a test creates outside a transaction | register its removal with `Cleanup.Add(...)` (`Core.Testing.CleanupTracker`) |
 | Waiting for a broker message | `RabbitMqListener` / `KafkaListener` (add-ons) started before the action, then `WaitForAsync(match, timeout)`; never sleep-and-read |
@@ -72,3 +72,5 @@ Every external library belongs behind a framework contract, in its own adapter p
 - Test methods are named `Subject_Should_Outcome[_When_Condition]` in PascalCase segments, e.g. `Cart_Should_ContainProduct_When_ProductAdded`, `Ping_Should_Return201`. Renaming a test resets its Allure history, so choose the name carefully up front.
 - Keep classes small and single-purpose (SOLID, Page Object Model).
 - Run the relevant tests locally before opening a PR (`dotnet test Tests/Tests.csproj` or `scripts/*/run_*`).
+
+Application configuration belongs in `Tests/Configuration/SuiteSettings`, not in Core. Configure providers once from `TestRunSetup`, before resolving services; a second successful configuration in the same process is rejected. Scenario workflows belong in `Tests/Workflows/<App>` and keep assertions in tests.

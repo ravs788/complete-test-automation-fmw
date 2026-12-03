@@ -1,6 +1,3 @@
-using System.Text.Json;
-using Core.Security;
-
 namespace Core.Logging.Console;
 
 /// <summary>
@@ -27,24 +24,10 @@ public class ConsoleLoggingService : ILoggingService
 
     private void Write(string level, string message, LogMetadata? metadata, bool isError)
     {
-        message = DiagnosticRedactor.Redact(message);
-        metadata = metadata?.Redacted();
+        var body = LogText.Format(message, metadata, " | metadata=");
         var ts = DateTime.UtcNow.ToString("o");
         var indexName = ResolveIndexName();
-        string line = $"[{ts}] [{level}] [{indexName}] {message}";
-
-        if (metadata != null)
-        {
-            try
-            {
-                var json = JsonSerializer.Serialize(metadata, new JsonSerializerOptions { WriteIndented = false });
-                line += $" | metadata={json}";
-            }
-            catch
-            {
-                // ignore metadata serialization errors for console logging
-            }
-        }
+        string line = $"[{ts}] [{level}] [{indexName}] {body}";
 
         if (isError)
         {

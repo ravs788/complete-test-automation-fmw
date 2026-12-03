@@ -8,8 +8,12 @@ Findings from the 2026-11-18 security review (R61–R65), the owner-requested fa
 - IDs (`R1`, `R2`, …) never change, so re-sorting doesn't renumber anything. New findings get the next free ID.
 - Use **Blocked** for explicitly deferred or externally blocked work, with the reason, date and condition for resuming. Preserve the earlier implementation and verification evidence.
 - Use **Implemented (verification pending)** when the fix is present but runtime verification is outstanding. Once verified, set **Status** to `Closed` and fill in **Closed in** with the date and the commit (or PR) that fixed it. Do not invent a commit reference for working-tree changes.
-- **Sort order:** unresolved items (Open, Blocked, or Implemented with verification pending) first, highest priority on top. Then closed items, most recently closed first. Items closed in the same commit: highest priority first. Ties within a priority: by ID.
-- The table below is the sorted view. The detail sections after it stay grouped by priority, so links don't move.
+- **Tables and sort order:** keep unresolved items (Open, Blocked, or Implemented with verification pending) in the active table, highest priority first, then by ID. Move Closed items to the closed table, sorted by finding ID descending (highest ID first).
+- The active and closed tables below are the status indexes. Move the existing row between tables when its status changes; preserve its ID and detail anchor. The detail sections stay in place, so links do not move.
+
+## Active review items
+
+9 items: 1 open, 3 blocked and 5 implemented with verification pending.
 
 | ID | Priority | Status | Closed in | Item | Area |
 |---|---|---|---|---|---|
@@ -18,71 +22,203 @@ Findings from the 2026-11-18 security review (R61–R65), the owner-requested fa
 | R61 | P2 | Implemented (verification pending) | – | [Local logging stack publishes unauthenticated ports beyond loopback](#r61) | Security / local infrastructure |
 | R16 | P3 | Blocked (mobile work deferred) | – | [Mobile suite not in CI](#r16) | CI |
 | R58 | P3 | Implemented (verification pending) | – | [RabbitMQ queue-removal test accepts unrelated exceptions](#r58) | Tests / messaging |
-| R60 | P3 | Open | – | [Move scenario orchestration from page objects to a facade workflow API](#r60) | Architecture / test design |
-| R66 | P3 | Implemented (verification pending) | – | [Test-run logs are not kept anywhere (console only)](#r66) | Logging / diagnostics |
-| R68 | P3 | Open | – | [Messaging unit tests hang when coverage is collected locally](#r68) | Tests / coverage |
 | R65 | P3 | Implemented (verification pending) | – | [Define an artifact sensitivity and publication policy](#r65) | Security hardening / diagnostics |
+| R66 | P3 | Implemented (verification pending) | – | [Test-run logs are not kept anywhere (console only)](#r66) | Logging / diagnostics |
+| R68 | P3 | Open (not reproduced) | – | [Messaging unit tests hang when coverage is collected locally](#r68) | Tests / coverage |
 | R36 | P4 | Implemented (verification pending) | – | [No secret-provider abstraction (e.g. Key Vault) behind SettingsLoader](#r36) | Security / configuration |
-| R67 | P4 | Open | – | [Log lines are formatted and redacted twice (run log file + console)](#r67) | Logging / simplification |
-| R62 | P2 | Closed | 2026-11-18 · `3b2d62a` | [Diagnostic sinks expose credential-bearing URLs and exception messages](#r62) | Security / logging |
-| R63 | P2 | Closed | 2026-11-18 · `3b2d62a` | [Remote Elastic endpoints accept Basic credentials over HTTP](#r63) | Security / transport |
+
+## Closed review items
+
+61 closed items. Closure dates and verification history are preserved below.
+
+| ID | Priority | Status | Closed in | Item | Area |
+|---|---|---|---|---|---|
+| R70 | P3 | Closed | 2026-12-03 · this commit | [Make run lifetime and service ownership explicit](#r70) | Architecture / composition |
+| R69 | P3 | Closed | 2026-12-03 · this commit | [Retention failures can disable the new run log](#r69) | Logging / reliability |
+| R67 | P4 | Closed | 2026-12-03 · this commit | [Log lines are formatted and redacted twice (run log file + console)](#r67) | Logging / simplification |
 | R64 | P2 | Closed | 2026-11-18 · `3b2d62a` | [Manual authentication headers can cross redirect destinations](#r64) | Security / HTTP adapters |
-| R54 | P2 | Closed | 2026-11-18 · `572cad6` | [Database setup and disposal failures can leak connections](#r54) | Data / cleanup |
-| R55 | P2 | Closed | 2026-11-18 · `572cad6` | [Selenium role locators differ from Playwright semantics](#r55) | UI / adapter contracts |
-| R56 | P2 | Closed | 2026-11-18 · `572cad6` | [Selenium CheckAsync can succeed without checking the element](#r56) | UI / adapter contracts |
-| R57 | P2 | Closed | 2026-11-18 · `572cad6` | [HTTP providers resolve base URLs without trailing slashes differently](#r57) | HTTP / adapter contracts |
+| R63 | P2 | Closed | 2026-11-18 · `3b2d62a` | [Remote Elastic endpoints accept Basic credentials over HTTP](#r63) | Security / transport |
+| R62 | P2 | Closed | 2026-11-18 · `3b2d62a` | [Diagnostic sinks expose credential-bearing URLs and exception messages](#r62) | Security / logging |
+| R60 | P3 | Closed | 2026-12-03 · this commit | [Move scenario orchestration from page objects to a facade workflow API](#r60) | Architecture / test design |
 | R59 | P3 | Closed | 2026-11-18 · `572cad6` | [Setup and dependency documentation contradicts current implementation](#r59) | Documentation |
-| R49 | P2 | Closed | 2026-11-18 · `28b32bf` | [Selenium silently chooses among ambiguous element matches](#r49) | UI / adapter contracts |
-| R50 | P2 | Closed | 2026-11-18 · `28b32bf` | [Playwright HTTP transport ignores cancellation](#r50) | HTTP / adapter contracts |
-| R51 | P2 | Closed | 2026-11-18 · `28b32bf` | [RabbitMQ startup failures leak partially created resources](#r51) | Messaging / cleanup |
-| R52 | P2 | Closed | 2026-11-18 · `28b32bf` | [Valid duplicate Kafka headers can fault the listener and bypass cleanup](#r52) | Messaging / cleanup |
+| R57 | P2 | Closed | 2026-11-18 · `572cad6` | [HTTP providers resolve base URLs without trailing slashes differently](#r57) | HTTP / adapter contracts |
+| R56 | P2 | Closed | 2026-11-18 · `572cad6` | [Selenium CheckAsync can succeed without checking the element](#r56) | UI / adapter contracts |
+| R55 | P2 | Closed | 2026-11-18 · `572cad6` | [Selenium role locators differ from Playwright semantics](#r55) | UI / adapter contracts |
+| R54 | P2 | Closed | 2026-11-18 · `572cad6` | [Database setup and disposal failures can leak connections](#r54) | Data / cleanup |
 | R53 | P3 | Closed | 2026-11-18 · `28b32bf` | [Top-level review status and validation summaries are stale](#r53) | Documentation / review ledger |
-| R46 | P3 | Closed | 2026-11-17 · `70afeff` | [No guardrail or contract tests that prove adapters are replaceable](#r46) | Architecture / quality |
+| R52 | P2 | Closed | 2026-11-18 · `28b32bf` | [Valid duplicate Kafka headers can fault the listener and bypass cleanup](#r52) | Messaging / cleanup |
+| R51 | P2 | Closed | 2026-11-18 · `28b32bf` | [RabbitMQ startup failures leak partially created resources](#r51) | Messaging / cleanup |
+| R50 | P2 | Closed | 2026-11-18 · `28b32bf` | [Playwright HTTP transport ignores cancellation](#r50) | HTTP / adapter contracts |
+| R49 | P2 | Closed | 2026-11-18 · `28b32bf` | [Selenium silently chooses among ambiguous element matches](#r49) | UI / adapter contracts |
 | R48 | P4 | Closed | 2026-11-17 · `70afeff` | [xUnit-specific code isn't isolated in a thin host layer](#r48) | Architecture / test host |
 | R47 | P4 | Closed | 2026-11-17 · `1d6fdec` | [Only one implementation exists for the UI contract (no second browser or device driver)](#r47) | Architecture / UI |
-| R42 | P3 | Closed | 2026-11-17 · `8bd245b` | [The web UI layer is Playwright-specific end to end](#r42) | Architecture / web UI |
-| R44 | P3 | Closed | 2026-11-17 · `8bd245b` | [Core references seven vendor packages; the target is none](#r44) | Architecture |
+| R46 | P3 | Closed | 2026-11-17 · `70afeff` | [No guardrail or contract tests that prove adapters are replaceable](#r46) | Architecture / quality |
 | R45 | P3 | Closed | 2026-11-17 · `c557c08` | [Polly types are part of Core's public resilience API](#r45) | Architecture / resilience |
-| R41 | P3 | Closed | 2026-11-17 · `1de545d` | [Playwright types are part of the API client's public surface](#r41) | Architecture / API |
-| R39 | P3 | Closed | 2026-11-17 · `be94933` | [Allure is called directly from the shared runner, the base classes and every test](#r39) | Architecture / reporting |
-| R40 | P3 | Closed | 2026-11-17 · `659a228` | [Providers are chosen three different ways; there is no composition root or plugin model](#r40) | Architecture |
+| R44 | P3 | Closed | 2026-11-17 · `8bd245b` | [Core references seven vendor packages; the target is none](#r44) | Architecture |
 | R43 | P3 | Closed | 2026-11-17 · `0a3cd2a` | [No dependency inventory, contract list or provider guide](#r43) | Documentation / architecture |
-| R37 | P4 | Closed | 2026-11-17 · `8a6dc6d` | [No data / infrastructure helpers (database, message queue) with cleanup tracking](#r37) | Test infrastructure |
+| R42 | P3 | Closed | 2026-11-17 · `8bd245b` | [The web UI layer is Playwright-specific end to end](#r42) | Architecture / web UI |
+| R41 | P3 | Closed | 2026-11-17 · `1de545d` | [Playwright types are part of the API client's public surface](#r41) | Architecture / API |
+| R40 | P3 | Closed | 2026-11-17 · `659a228` | [Providers are chosen three different ways; there is no composition root or plugin model](#r40) | Architecture |
+| R39 | P3 | Closed | 2026-11-17 · `be94933` | [Allure is called directly from the shared runner, the base classes and every test](#r39) | Architecture / reporting |
 | R38 | P4 | Closed | 2026-11-17 · `cf18aa0` | [Mobile driver bootstrapping can't be reused outside the mobile test project](#r38) | Architecture / mobile |
+| R37 | P4 | Closed | 2026-11-17 · `8a6dc6d` | [No data / infrastructure helpers (database, message queue) with cleanup tracking](#r37) | Test infrastructure |
 | R35 | P3 | Closed | 2026-11-17 · `1b8f9d3` | [No central retry / polling policy; retries are hand-written per class](#r35) | Resilience |
-| R34 | P3 | Closed | 2026-11-17 · `d01fbf0` | [Core contains app-specific code, so it can't be shared as a domain-agnostic package](#r34) | Architecture |
+| R34 | P3 | Closed | 2026-12-03 · this commit | [Core contains app-specific code, so it can't be shared as a domain-agnostic package](#r34) | Architecture |
 | R31 | P2 | Closed | 2026-11-17 · `4304475` | [Allure history download never finds a report, so every build is "partially succeeded"](#r31) | CI / reporting |
+| R30 | P3 | Closed | 2026-11-16 · `5cdb42c` | [Mobile troubleshooting omits explicit UDID selection](#r30) | Documentation |
+| R29 | P2 | Closed | 2026-11-16 · `5cdb42c` | [Shared mobile settings pin a specific emulator](#r29) | Mobile / configuration |
+| R28 | P2 | Closed | 2026-11-16 · `5cdb42c` | [API update tests do not verify persistence](#r28) | Tests / API |
+| R27 | P2 | Closed | 2026-11-16 · `5cdb42c` | [Screenshot failure prevents trace capture](#r27) | Diagnostics |
+| R26 | P2 | Closed | 2026-11-16 · `5cdb42c` | [Mobile setup disables proxies process-wide](#r26) | Mobile / networking |
 | R25 | P2 | Closed | 2026-11-17 · `5cdb42c` | [Report scripts can succeed after a failed build](#r25) | Run scripts |
 | R24 | P1 | Closed | 2026-11-16 · `5cdb42c` | [Elastic probe bypasses TLS verification](#r24) | Security |
-| R26 | P2 | Closed | 2026-11-16 · `5cdb42c` | [Mobile setup disables proxies process-wide](#r26) | Mobile / networking |
-| R27 | P2 | Closed | 2026-11-16 · `5cdb42c` | [Screenshot failure prevents trace capture](#r27) | Diagnostics |
-| R28 | P2 | Closed | 2026-11-16 · `5cdb42c` | [API update tests do not verify persistence](#r28) | Tests / API |
-| R29 | P2 | Closed | 2026-11-16 · `5cdb42c` | [Shared mobile settings pin a specific emulator](#r29) | Mobile / configuration |
-| R30 | P3 | Closed | 2026-11-16 · `5cdb42c` | [Mobile troubleshooting omits explicit UDID selection](#r30) | Documentation |
 | R23 | P4 | Closed | 2026-11-14 · `03cf510` | [Allure results pile up across local runs](#r23) | Reporting |
 | R22 | P4 | Closed | 2026-11-14 · `e8ba96d` | [`Console.Enabled` in `logging-config.json` does nothing](#r22) | Logging / config |
 | R21 | P3 | Closed | 2026-11-14 · `0f492d8` | [Elastic probe treats 4xx as "up", so a misconfigured cluster fails every write](#r21) | Logging |
-| R13 | P3 | Closed | 2026-11-14 · `7a8e003` | [CI only runs Chrome](#r13) | CI |
-| R14 | P3 | Closed | 2026-11-14 · `7a8e003` | [Allure published as raw results only](#r14) | CI / reporting |
-| R18 | P4 | Closed | 2026-11-14 · `536694d` | [No unit tests for the framework itself](#r18) | Quality |
-| R12 | P3 | Closed | 2026-11-14 · `5c0fa57` | [Logging index names differ by suite](#r12) | Logging |
-| R10 | P3 | Closed | 2026-11-14 · `0419662` | [Mixed test method naming](#r10) | Conventions |
-| R8 | P3 | Closed | 2026-11-14 · `ad1a51e` | [Page methods don't return the next page](#r8) | Page objects |
-| R9 | P3 | Closed | 2026-11-14 · `beadaa5` | [CSS-class locators](#r9) | Page objects |
 | R20 | P3 | Closed | 2026-11-14 · `95440c4` | [No retry for transient navigation errors](#r20) | Reliability |
-| R4 | P2 | Closed | 2026-11-14 · `e053af8` | [No Playwright trace on failure](#r4) | Debugging |
-| R5 | P2 | Closed | 2026-11-14 · `c523e7b` | [API tests leave bookings behind](#r5) | Test hygiene |
-| R11 | P3 | Closed | 2026-11-14 · `064182c` | [Restful Booker auth inside the generic `ApiClient`](#r11) | API layer |
-| R6 | P2 | Closed | 2026-11-14 · `9ec39c5` | [Three hand-written config providers, few env overrides](#r6) | Configuration |
-| R7 | P2 | Closed | 2026-11-14 · `4ab0cef` | [No `Directory.Build.props`; project settings have drifted](#r7) | Build |
 | R19 | P4 | Closed | 2026-11-14 · `aa1079f` | [`ITestDataLoader` has one implementation](#r19) | Simplification |
+| R18 | P4 | Closed | 2026-11-14 · `536694d` | [No unit tests for the framework itself](#r18) | Quality |
 | R17 | P4 | Closed | 2026-11-14 · `e4691ba` | [`Tests/UI/Mobile/.npmrc` points at a private registry](#r17) | Tooling |
 | R15 | P3 | Closed | 2026-11-14 · `7cd6f22` | [`Tests/Desktop` is an empty project](#r15) | Structure |
-| R1 | P1 | Closed | 2026-11-14 · `676a882` | [Elastic password committed in `logging-config.json`](#r1) | Security |
-| R2 | P1 | Closed | 2026-11-14 · `676a882` | [Local logging stack (OpenSearch) vs Elasticsearch client](#r2) | Logging |
+| R14 | P3 | Closed | 2026-11-14 · `7a8e003` | [Allure published as raw results only](#r14) | CI / reporting |
+| R13 | P3 | Closed | 2026-11-14 · `7a8e003` | [CI only runs Chrome](#r13) | CI |
+| R12 | P3 | Closed | 2026-11-14 · `5c0fa57` | [Logging index names differ by suite](#r12) | Logging |
+| R11 | P3 | Closed | 2026-11-14 · `064182c` | [Restful Booker auth inside the generic `ApiClient`](#r11) | API layer |
+| R10 | P3 | Closed | 2026-11-14 · `0419662` | [Mixed test method naming](#r10) | Conventions |
+| R9 | P3 | Closed | 2026-11-14 · `beadaa5` | [CSS-class locators](#r9) | Page objects |
+| R8 | P3 | Closed | 2026-11-14 · `ad1a51e` | [Page methods don't return the next page](#r8) | Page objects |
+| R7 | P2 | Closed | 2026-11-14 · `4ab0cef` | [No `Directory.Build.props`; project settings have drifted](#r7) | Build |
+| R6 | P2 | Closed | 2026-11-14 · `9ec39c5` | [Three hand-written config providers, few env overrides](#r6) | Configuration |
+| R5 | P2 | Closed | 2026-11-14 · `c523e7b` | [API tests leave bookings behind](#r5) | Test hygiene |
+| R4 | P2 | Closed | 2026-11-14 · `e053af8` | [No Playwright trace on failure](#r4) | Debugging |
 | R3 | P1 | Closed | 2026-11-14 · `676a882` | [Elastic probed several times per test](#r3) | Logging / speed |
+| R2 | P1 | Closed | 2026-11-14 · `676a882` | [Local logging stack (OpenSearch) vs Elasticsearch client](#r2) | Logging |
+| R1 | P1 | Closed | 2026-11-14 · `676a882` | [Elastic password committed in `logging-config.json`](#r1) | Security |
 
 ---
+
+## Commit-specific six-skill review — 2026-12-03 (architecture follow-ups)
+
+Scope: exact staged changes on `feat/architecture-review-followups`, based on `9677fe1`: suite-owned configuration, checkout facade, configure-once guard, retention error handling, shared diagnostic body formatting, seven new unit cases, documentation and active/closed review tables. A formatter-only change to KafkaCleanupTests is included. No mobile code, dependency versions or CI behavior changed. Reviewed by this agent using all six skills; no independent/subagent review is claimed.
+
+| Skill | Outcome | Verification / limits |
+|---|---|---|
+| Code review | No new blocking defect identified. Traced configuration consumers, inheritance/binding, guarded setup, lazy provider caches, retention failure isolation, shared formatting and checkout page/session ownership. Core app-property removal is intentional (R34); consumers now use SuiteSettings. | Reused the matching zero-warning solution build and 288-pass unit run from this task. Configure-once is the chosen process contract, not a multiple-runtime implementation. |
+| Test review | New tests assert observable retained log content, inherited settings/env precedence, one successful initialization, rejection without invoking a replacement factory, retry and parallel callers. Unique temp directories/env prefixes are cleaned up; tests do not mutate Framework global state. Checkout retains every business/checkpoint assertion and RunAsync. Kafka change is whitespace only. | Reused 288 passed / 2 live-broker skips and headed checkout on both adapters. Fresh application coverage runs each passed 15/15. File output/redaction is asserted; the console envelope was statically compared rather than checked byte-for-byte by a new test (R67). |
+| Coverage review | Measured changed executable lines using the reused final unit Cobertura report plus a fresh application report with IncludeTestAssembly=true; see table below. All reported changed conditions are fully covered. | Two uncovered defensive catch lines remain: RunLog.cs:83 (real undeletable-file path; injected retention failures test the outer boundary) and LogText.cs:19 (unsupported metadata serialization; current sealed scalar metadata cannot normally trigger it). Physical Windows ACL behavior remains unverified under R69. No arbitrary coverage threshold or whole-solution percentage claimed. |
+| Documentation review | Fixed remaining R34/R60/R70 guidance in README structure/startup notes, plugin composition guidance and lifecycle diagram; moved the new changelog entry to the top. Active table keeps 9 unresolved items; closed table has 61 IDs descending; all detail anchors/history retained. | 51 local Markdown file targets checked before the final ledger links were added; final link/count checks follow staging. Diagram flow/source checked statically; no rendered Mermaid preview (no installed renderer and browser computer use not approved). |
+| Test modernization | Current primary sources support typed application settings, page objects below workflow APIs and explicit ownership. Retain existing xUnit v2/runner pairing with Allure; no dependency migration is required for this change. Coverlet 6.0.2 supports IncludeTestAssembly and VSTest command-line settings, used for the facade measurement. | Sources checked 2026-12-03: Microsoft options and DI guidance, Playwright POM, Allure xUnit prerequisites, Coverlet v6.0.2 documentation, pinned Binder NuGet page. NuGet lists newer versions; no claim that pins are latest, no upgrade performed. |
+| Security review | No new security defect identified in the staged scope. Shared LogText retains message/metadata redaction; file continuation escaping and strict retention filename matching remain. Configuration and output paths remain trusted local inputs; no new credential source, process execution, HTTP policy or publication path. | Read-only Core direct/transitive NuGet advisory scan against nuget.org reported no vulnerable packages; other projects were not scanned. Existing remote access/retention and live infrastructure gaps remain R36/R58/R61/R65/R66. No compliance/certification claim. |
+
+### Changed executable-line coverage
+
+Reports: reused `/private/tmp/architecture-review-final-coverage` (288 passed, 2 skips) and fresh `/private/tmp/architecture-commit-app-inclusive` (15/15 passed). The fresh command used `HEADLESS=false BROWSER=chrome PROVIDERS_Ui=playwright dotnet test Tests/Tests.csproj --no-build --no-restore --collect 'XPlat Code Coverage' --results-directory /private/tmp/architecture-commit-app-inclusive -- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.IncludeTestAssembly=true`. An earlier fresh run without IncludeTestAssembly passed 15/15 but did not measure facade/fixture code, so it was not used to infer that coverage. Counts below are the union of unique executable sequence-point lines intersecting staged added/modified line ranges, not all physical diff lines. No executable line was added in TestSettings itself.
+
+| File | Covered / measured changed executable lines | Uncovered lines |
+|---|---|---|
+| `Core/Composition/Framework.cs` | 2/2 | – |
+| `Core/Composition/RunInitialization.cs` | 14/14 | – |
+| `Core/Configuration/ConfigurationProvider.cs` | 2/2 | – |
+| `Core/Logging/Console/ConsoleLoggingService.cs` | 2/2 | – |
+| `Core/Logging/Files/RunLog.cs` | 8/9 | 83 |
+| `Core/Logging/Files/RunLogFile.cs` | 1/1 | – |
+| `Core/Logging/LogText.cs` | 12/13 | 19 |
+| `Tests/Configuration/SuiteConfigurationProvider.cs` | 2/2 | – |
+| `Tests/Configuration/SuiteSettings.cs` | 3/3 | – |
+| `Tests/Fixtures/ApiFixture.cs` | 1/1 | – |
+| `Tests/Fixtures/BrowserFixture.cs` | 1/1 | – |
+| `Tests/Infrastructure/UiTestBase.cs` | 1/1 | – |
+| `Tests/Workflows/SauceDemo/CheckoutFacade.cs` | 10/10 | – |
+
+Changed condition records: RunInitialization.cs:13, LogText.cs:12/:16 and CheckoutFacade.cs:11 each report 100%; other changed lines have no condition record. This does not measure every possible schedule, platform permission failure or application workflow.
+
+### Security control applicability
+
+| Control / boundary | Evidence / outcome |
+|---|---|
+| Secrets and diagnostic content | Inspected SettingsLoader/provider precedence, LogMetadata.Redacted, shared formatter and existing canary/continuation tests. No issue identified in the changed paths; redaction still occurs independently per sink. |
+| Files, retention and availability | Trusted configured directory; unchanged strict project/date/PID filename filter; expected access/IO failures no longer prevent new-file creation. Forced pruning failure tests pass; platform ACL/enumeration behaviors not all exercised. |
+| Lifecycle and isolation | Gate is owned once per process; session/client ownership is unchanged. Facade adds no shared browser, retries or exception swallowing. Existing headed success and controlled-failure evidence remains applicable. |
+| Dependencies and delivery | No package/source/CI permission changes. `dotnet list Core/Core.csproj package --vulnerable --include-transitive --no-restore --format json` completed against https://api.nuget.org/v3/index.json with no vulnerable Core dependencies reported. No claim about unscanned adapters or organizational delivery controls. |
+| Artifact access/retention and external services | Not verified: authenticated Azure artifact contents/policies, live Key Vault, live RabbitMQ, Docker networking and second-host isolation. Existing pending items retain their status. |
+| Server authentication, authorization and CSRF | Not applicable to this client-framework refactor; application-under-test server controls were not assessed. No external security scan or exploit attempted. |
+
+Primary guidance checked 2026-12-03: [Microsoft options](https://learn.microsoft.com/en-us/dotnet/core/extensions/options), [Microsoft DI guidelines](https://learn.microsoft.com/en-us/dotnet/core/extensions/dependency-injection/guidelines), [Playwright POM](https://playwright.dev/dotnet/docs/pom), [Allure xUnit prerequisites](https://allurereport.org/docs/xunit/), [Coverlet 6.0.2 VSTest options](https://github.com/coverlet-coverage/coverlet/blob/v6.0.2/Documentation/VSTestIntegration.md), [Binder 10.0.12](https://www.nuget.org/packages/Microsoft.Extensions.Configuration.Binder/10.0.12) and [OWASP Logging Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html) (event sanitization, preserving application operation on logging failures, verification and log protection). Guidance is applied proportionately; no ASVS/NIST version/control mapping is asserted for this narrow change.
+
+Final pre-commit checks: `dotnet format TestAutomationPlatform.slnx --no-restore --verify-no-changes` passed after the Kafka whitespace correction; `git diff --cached --check` passed; all 70 anchors, 9 active rows, 61 closed rows (descending ID) and 53 local Markdown file targets were validated. No Mermaid rendering, live external services or hosted artifact permissions were verified.
+
+Review fixes were revisited after staging: documentation changes clarify existing code behavior; the Kafka initializer formatter only splits assignments onto separate lines, so matching execution evidence is reused. No new R-number was warranted: documentation follow-ups belong to R34/R60/R70, remaining formatter/permission test limits to R67/R69. Counts remain 70 total, 61 closed, 1 open, 3 mobile-blocked and 5 verification-pending. Closure entries for the five implemented follow-ups refer to this commit without inventing its hash.
+
+## Verification-pending checkpoint — 2026-12-03
+
+Owner subsequently asked to leave the external verification pending. No external service was provisioned and none of the five pending items was closed.
+
+| Item | Local/reused evidence | Remaining condition |
+|---|---|---|
+| R36 | Fresh SecretClient-double and precedence tests pass. KEYVAULT_URI and Azure service-principal variables are not configured. | Resolve a placeholder using an authorized real vault/identity; no secret values should be recorded. |
+| R58 | Fresh cleanup tests pass; the live broker test explicitly skips. No broker on local 5672, no RABBITMQ_URI and no installed RabbitMQ/Docker command found. | Run the integration case against an authorized broker and verify queue behavior. |
+| R61 | Parsed docker-compose.yml with Ruby YAML; ports are exactly 127.0.0.1:9200:9200 and 127.0.0.1:5601:5601. | Resolve/run Compose and check localhost versus an authorized second host on a Docker-capable machine. |
+| R65 | Fresh restricted headed failure had Allure status failed and zero attachment references/files; its text log retained Start/Failed/Finish. Reused standard controlled failure has non-empty screenshot/trace. Normal checkout rerun passed 1/1 afterward. | Effective Azure artifact reader permissions/retention and hosted restricted-publication run. |
+| R66 | Reused current-branch 15-test log has every Start/Finish pair. GitHub check summaries report historical base revision 9677fe1 build 168 succeeded (340 passed, 2 other results). | Inspect the hosted test-logs artifact itself; successful build status alone does not prove publication because the task can continue on error. |
+
+Fresh selected unit verification: **44 passed, 1 broker-dependent skip**, TRX under `/private/tmp/pending-review-verification`. Restricted expected-failure TRX and verified zero-attachment Allure copy are under `/private/tmp/pending-review-restricted`. Normal checkout restoration passed 1/1. Hosted evidence came from GitHub read-only check-runs for 9677fe1; [Azure build 168](https://dev.azure.com/ravs7880010/62fe7963-9a8f-4454-80d3-c17559db00f5/_build/results?buildId=168) API returned sign-in HTML, and computer use was not approved for Chrome. No Azure content/access/retention claim is made. Earlier summaries remain historical.
+
+## Architecture implementation — 2026-12-03
+
+- **Scope / authorization:** `feat/architecture-review-followups`, based on `9677fe1`; includes the review-ledger changes already present before branching. Owner requested implementation of R34/R60/R70/R69 and explicitly included R67/R68. Owner authorized native .NET tests and coverage for this branch. Mobile remains deferred. At this implementation checkpoint no commit or push had been requested; the later commit-specific review above records the commit request.
+- **Code-review outcome:** R34, R60, R67, R69 and R70 implemented and locally verified, closed in the working tree with evidence in each item. R60 remains a bounded pilot; broader adoption is optional. R68 investigated on the branch and unmodified base; currently not reproduced, no claimed fix. Existing hosted-service checks (R36/R58/R61/R65/R66) remain unchanged. This task is not a six-skill pre-commit gate.
+- **Build / checks:** `dotnet build ci.slnf --no-restore -warnaserror -m:1 -nr:false` passed, zero warnings/errors. Formatting completed for the changed C# files via `dotnet format ci.slnf --no-restore --include ...`; `git diff --check` passed. The sandboxed build was cancelled after it stalled; successful builds used approved native execution with MSBuild pipe access.
+- **Fresh test evidence:** Final `dotnet test Tests/Unit/Tests.Unit.csproj --no-build --no-restore --collect 'XPlat Code Coverage' --results-directory /private/tmp/architecture-review-final-coverage`: **288 passed, 2 skipped, 0 failed**; skips require live Kafka/RabbitMQ. Cobertura XML retained in that results directory. Full application suite with `HEADLESS=false BROWSER=chrome PROVIDERS_Ui=playwright`: **15/15 passed**, TRX under `/private/tmp/architecture-review-final-ui`. Checkout-only runs with `PROVIDERS_Ui=playwright` and `selenium`: **1/1 each**, headed Chrome, TRX under `/private/tmp/architecture-review-ui`; fixture teardown completed for owned browsers. No unrelated browser surfaces were controlled.
+- **Controlled failure:** Temporary checkout probe submitted empty customer details through the facade and failed as expected (`Checkout: Your Information` instead of `Checkout: Overview`). Allure result status is `failed`; non-empty `image/png` and `application/vnd.allure.playwright-trace` attachments were verified and copied to `/private/tmp/architecture-review-failure/allure-results`. The original assertion/call log remains visible. The probe source was then removed; this intentional failure is separate from the passing final regression.
+- **R68 comparison:** In an isolated `git archive` of base `9677fe1` at `/private/tmp/architecture-review-baseline-9677fe1`, `dotnet test Tests/Unit/Tests.Unit.csproj --collect 'XPlat Code Coverage' --blame-hang-timeout 45s --blame-hang-dump-type mini --results-directory /private/tmp/architecture-review-baseline-coverage -m:1 -nr:false` completed **281 passed, 2 skipped**. Earlier branch runs with and without the blame collector each completed **287 passed, 2 skipped** before the seventh new unit case. No hang dump exists because no run hung. No hosted CI verification or broker provisioning performed.
+- **Current counts:** **70 findings: 61 closed, 1 open (R68), 3 mobile-blocked, 5 implemented with verification pending.** Earlier dated summaries retain their historical counts. No new finding ID was needed for this implementation task.
+
+## Architectural follow-up — 2026-12-03
+
+### Requested architectural review comments
+
+Owner requested these comments be retained on 2026-12-03, including file logging. This records the requested direction; it does not claim the recommendations have all been implemented.
+
+| Reference | Review comment | Current state / completion criteria |
+|---|---|---|
+| [R34](#r34) | Move application-specific settings and demo endpoints out of reusable Core; retain generic framework options and the shared settings loader. | Implemented and locally verified; suite-owned settings keep new apps out of Core. |
+| [R70](#r70) | Define run lifetime and ownership of configuration, providers and shared resources explicitly. | Implemented the configure-once option for the current process model; independent runtimes remain optional future work. |
+| [R60](#r60) | Pilot a checkout facade that exposes business workflows over the existing page objects, keeping business assertions in tests. | Pilot implemented and verified on both adapters; controlled-failure artifacts verified. Broader adoption remains optional. |
+| [R66](#r66), [R69](#r69), [R67](#r67) | Persist test-run logging to a configurable local file alongside the selected logging provider, including when Elastic is unavailable. Retain redaction, bounded retention and CI publication. | R66 is already implemented in the current revision; hosted artifact verification remains pending. R69 retention handling and R67 shared formatting are implemented and locally verified. |
+
+- **Skill / scope:** `code-review`; architectural follow-up at `9677fe1` plus the ledger-only working-tree update. Inspected ARCHITECTURE, PLUGIN_ARCHITECTURE, composition and registry, settings, factory caches, UI contracts, boundary checks and SauceDemo checkout orchestration.
+- **Outcomes:** Reopened R34 for remaining app-specific configuration, preserving the earlier extraction history; added optional R70 for explicit run ownership; reaffirmed the bounded R60 checkout-facade pilot without authorizing implementation or changing its status. Existing vendor adapters, explicit registration and capability interfaces already provide useful boundaries; no evidence supports a wholesale rewrite or mandatory container dependency.
+- **Verification:** Static inspection; Microsoft primary DI guidance checked on 2026-12-03 (linked in R70). No tests, build, measured coverage or performance comparison. Current totals: **70 findings: 56 closed, 6 open, 3 mobile-blocked, 5 implemented with verification pending**.
+
+<a id="r70"></a>
+### R70. Make run lifetime and service ownership explicit
+
+- **Implementation / current status — 2026-12-03:** Closed in the uncommitted working tree using the smaller configure-once option. `RunInitialization` serializes setup and rejects a second configuration after success; failed setup may be retried. Framework.Configure uses this gate. Three regressions cover rejection without invoking a replacement factory, retry after failure and concurrent callers (one winner). They pass in the final 288-pass unit run. Process/class/test ownership is documented in ARCHITECTURE; no independent-runtime or DI-container implementation is claimed.
+
+- **Date / skill / scope:** 2026-12-03; `code-review`; architectural inspection at `9677fe1`.
+- **Original priority / type / status:** P3; optional architectural recommendation; Open. No failure observed under the documented one-configuration-per-process model.
+- **Evidence:** `Core/Composition/Framework.cs:17–23,89–109` keeps mutable process-wide providers/settings/reporter; `Core/Logging/ResultsPublisherFactory.cs:14–16` lazily captures a publisher once; `Core/Logging/LoggingServiceFactory.cs` caches loggers independently. `Core/Http/Playwright/PlaywrightHttpTransportFactory.cs:12–25` owns a process-wide driver until ProcessExit. Reconfiguration is therefore not an atomic replacement of all resolved services; process exit supplies part of the ownership model.
+- **Rationale / action:** Before supporting several differently configured runs in one process, introduce an explicit run owner that freezes provider selection, owns shared resources and disposes them at run completion. Resolve dependencies into fixtures/clients at startup and keep browser sessions/API clients scoped per test. A small instance-based runtime is sufficient; adopting a DI container is a separate choice. Until that use case exists, a configure-once guard and explicit lifetime documentation are a smaller option.
+- **Acceptance:** Chosen contract is explicit: either reject a second configuration after initialization, or verify independent run instances cannot share stale publishers/loggers/settings and dispose only their owned resources. Preserve current session isolation and report output. No runtime verification performed.
+- **Primary guidance:** [Microsoft DI guidelines](https://learn.microsoft.com/en-us/dotnet/core/extensions/dependency-injection/guidelines) advises avoiding static service access and defining disposal through service lifetimes. Applying that guidance to this repository is an architectural judgment, not evidence that its current process-scoped design fails.
+
+## Additional code review — 2026-12-03
+
+- **Scope:** Clean working tree at `9677fe1`; targeted repository inspection of the recently merged run logging, logger composition, HTTP adapters, shared test runner, project dependencies and CI wiring. This was a code review, not a fresh six-skill commit gate or exhaustive repository audit.
+- **Outcome:** One new confirmed error-path defect, R69. Existing R67/R68 and verification-pending items remain unchanged; the local coverage hang recorded in R68 has not been established on Linux CI.
+- **Verification limits:** Static control-flow inspection only; no build, tests, measured coverage, browser run or external CI inspection performed. Only this ledger was edited. Current totals: **69 findings: 57 closed, 4 open, 3 mobile-blocked, 5 implemented with verification pending**.
+
+<a id="r69"></a>
+### R69. Retention failures can disable the new run log
+
+- **Implementation / current status — 2026-12-03:** Closed in the uncommitted working tree. RunLog.Create treats expected retention IO/access failures separately from new writer creation; individual undeletable files are skipped. Two regression cases inject UnauthorizedAccessException and IOException through an internal pruning seam and confirm that the new log still contains the current message. Both pass in the final 288-pass unit run. Physical Windows ACL behavior was not exercised; the injected failure verifies the control-flow fix. Writer creation failures retain the existing outer fallback.
+
+- **Date / skill / scope:** 2026-12-03; `code-review`; repository revision `9677fe1`.
+- **Original priority / type / status:** P3; confirmed error-path defect by static inspection; Open.
+- **Evidence:** `Core/Logging/Files/RunLog.cs:43` runs retention before constructing the new writer. `DeleteOldLogs` at lines 62–75 catches only `IOException` around deletion. An `UnauthorizedAccessException` deleting an old log (for example a read-only old log on Windows in an otherwise writable directory) escapes to `Open` at lines 102–106, which returns null. `Core/Logging/Files/RunLogSession.cs` then permanently marks the session opened with no file.
+- **Consequence:** A housekeeping failure suppresses all file diagnostics for the current run even when a new file could be created. The console warning reports the failure but does not restore logging.
+- **Proposed action:** Treat retention as best effort separately from writer creation; handle expected access/enumeration failures, warn once, and still attempt to create the current log. Preserve the existing fallback when writer creation itself fails.
+- **Acceptance / verification:** With a writable output directory and an old matching file whose deletion fails, the current run still creates its own file and records messages; inaccessible output directories continue to fall back without failing tests. Add an appropriate platform-aware failure-path check when implementing. No runtime reproduction was performed in this review.
 
 ## Commit-specific six-skill review — 2026-12-03 (R66 run log file)
 
@@ -650,6 +786,8 @@ Goal (owner, 2026-11-17): every external library replaceable, plug and play. Dir
 <a id="r68"></a>
 ### R68. Messaging unit tests hang when coverage is collected locally
 
+- **Investigation / current status — 2026-12-03:** Open (not reproduced). No speculative messaging or coverage-exclusion change was made. Full coverage on this branch completed with 287 passed / 2 broker skips both with and without the blame collector; after the additional suite-settings regression, final coverage completed with 288 passed / 2 skips. An isolated archive of unmodified base revision `9677fe1` also completed with coverage (281 passed / 2 skips), using SDK 10.0.404. The base run used `--blame-hang-timeout 45s --blame-hang-dump-type mini`; no hang occurred and no dump was generated. Commands/results are recorded in the implementation summary above. This establishes current local completion, not the historical cause or hosted CI behavior. Keep the original observation and capture a dump if it recurs.
+
 - **Status:** Open, 2026-12-03. Found by `coverage-review` during the R66 pre-commit review; verification gap, not a confirmed defect in the messaging code.
 - **Where:** `Tests/Unit/Messaging/*` under `dotnet test Tests/Unit/Tests.Unit.csproj --collect "XPlat Code Coverage"` (coverlet.collector 6.0.2, macOS, .NET 10.0.11).
 - **Observation:** with coverage on, the test host stayed idle at 0% CPU for 10 minutes and had to be killed. The same project without coverage passes in about 1 s; with coverage and `FullyQualifiedName!~Tests.Unit.Messaging` all 270 other tests pass. Messaging code isn't touched by R66; whether this also happens on `main` or on the Linux CI agent (which collects coverage on main pushes) wasn't checked.
@@ -658,6 +796,8 @@ Goal (owner, 2026-11-17): every external library replaceable, plug and play. Dir
 
 <a id="r66"></a>
 ### R66. Test-run logs are not kept anywhere (console only)
+
+- **Owner reconfirmation — 2026-12-03:** Include file logging among the architectural review comments. Reuse R66 because the current revision already implements configurable per-run file logging; complete the outstanding hosted `test-logs` artifact verification and address the separate R69 retention failure. This request adds review comments, with no source implementation change or new verification claim.
 
 - **Status:** Implemented (verification pending), 2026-12-03, on `feat/run-log-file` (this commit). Owner request: write each test run's log to a file and show an example.
 - **Implementation:** `Core/Logging/Files`: `RunLog` (one file per run of each test project that logs, `TestResults/logs/<project>-<yyyyMMdd-HHmmss>-<pid>.log`, keeps the newest `KeepLast` = 20; `Create` is testable), `RunLogSession` (opens on the first logger; holds up to 1,000 earlier lines with their times, then reports how many were dropped; keeps lines written while opening), `RunLogFile` (thread-safe, redacted, flushed lines; line breaks incl. NEL/U+2028/U+2029 continue indented; metadata as redacted JSON; write failures ignored) and `FileLoggingService` (decorator added by `LoggingServiceFactory.CreateLogger`). `Framework.Configure`, `ProviderFallback` and Elastic's mid-run disable message also write to it. `File` section in `logging-config.json`; `test-logs` artifact in the web CI job.
@@ -685,7 +825,9 @@ Goal (owner, 2026-11-17): every external library replaceable, plug and play. Dir
 <a id="r60"></a>
 ### R60. Move scenario orchestration from page objects to a facade workflow API
 
-- **Status:** Open, 2026-11-18. Owner-requested architecture improvement; no migration implemented or runtime benefit measured.
+- **Implementation / current status — 2026-12-03:** Closed in the uncommitted working tree. `Tests/Workflows/SauceDemo/CheckoutFacade.cs` coordinates cart preparation and exposes checkout operations over the existing pages. CheckoutFlowTests now uses it while retaining every existing intermediate/cart/completion assertion. The facade creates no session and adds no retries/catches; page objects retain report steps and UI mechanics. The pilot passes through Playwright and Selenium in headed Chrome; the full 15-test API/web run also passes. No mobile changes. A temporary missing-customer-details probe failed at the expected overview assertion, preserving the original call log and producing non-empty screenshot and Playwright trace attachments with Allure status `failed`. Evidence is retained under `/private/tmp/architecture-review-failure`; the temporary probe source was removed. The pilot hides the repeated cart preparation while keeping all checkpoints visible; single-page wrapper methods are deliberately small, so no broad migration or measured maintenance benefit is claimed. Broader adoption remains optional.
+
+- **Prior status:** Open, 2026-11-18. Owner-requested architecture improvement; no migration implemented or runtime benefit measured.
 - **Source / intent:** The owner requested a review comment to move from Page Object Model to the Facade design pattern. Move the scenario-facing API toward business workflows through a bounded facade pilot; retain useful page/component objects as implementation details during the migration.
 - **Where / local evidence:** `Tests/UI/Web/SauceDemo/CheckoutFlowTests.cs` directly coordinates inventory, cart, checkout information, overview and completion pages. `Pages/SauceDemo/InventoryPage.cs`, `CartPage.cs`, `CheckoutInformationPage.cs` and `CheckoutOverviewPage.cs` encapsulate individual page interactions but expose navigation steps to the scenario. `Tests/UI/Web/SauceDemo/SauceDemoTestBase.cs` already shares login setup; compare that existing helper before adding another abstraction.
 - **Motivation / consequence:** Multi-page workflow knowledge currently lives in the test. As more scenarios reuse checkout, changes to navigation could require edits across those scenarios. This is a maintainability opportunity, not evidence that the current POM is incorrect or that workflow duplication is already widespread.
@@ -833,7 +975,13 @@ Goal (owner, 2026-11-17): every external library replaceable, plug and play. Dir
 <a id="r34"></a>
 ### R34. Core contains app-specific code, so it can't be shared as a domain-agnostic package
 
-- **Status:** Closed, 2026-11-17 · `d01fbf0`. App-specific code moved to a new Domain project (Domain/Api/RestfulBooker, Domain/Models/<App>, Domain/TestData/<App>); Core keeps only generic code. Tests/Unit/Architecture/CoreBoundaryTests enforces the boundary (no references to Domain, Pages or test projects; no app-named namespaces). Unit 44/44, Playwright 15/15. Not done: the optional split of Core into a light core plus Core.Playwright / Core.Logging.Elastic add-ons (see R38 for the mobile part).
+- **Implementation / current status — 2026-12-03:** Closed in the uncommitted working tree on `feat/architecture-review-followups`. `Core.Configuration.TestSettings` now contains only reusable options; `Tests.Configuration.SuiteSettings` owns all three application sections and defaults. `SuiteConfigurationProvider` uses the shared `ConfigurationProvider.Load<T>` conventions. Boundary and inherited-schema/environment-precedence regressions pass in the final 288-pass unit run; all 15 API/web tests pass. The public removal of app properties from Core is intentional: suite consumers now use SuiteSettings. Historical extraction evidence below remains historical.
+
+- **Initial 2026-12-03 follow-up:** Reopened for a configuration boundary gap; `code-review`, static architecture assessment at `9677fe1`. P3 maintainability issue, not a runtime failure. The original model/auth extraction and its historical verification below remain valid.
+- **New evidence:** `Core/Configuration/TestSettings.cs:26–30` declares TodoMvc, SauceDemo and RestfulBooker sections and demo URLs; `ConfigurationProvider` binds this fixed application-specific schema in Core. `Tests/Unit/Architecture/CoreBoundaryTests.cs` checks assembly references and namespaces but misses application-specific members in `Core.Configuration`.
+- **Action / acceptance:** Keep reusable browser, timeout and resilience options in Core; move the suite application schema/default endpoints into the test host or Domain configuration. Use the existing generic SettingsLoader rather than introducing a second loader. Demonstrate that adding a fourth application requires no Core edit, and extend boundary verification to cover this settings seam. No implementation or runtime verification performed.
+
+- **Prior status:** Closed, 2026-11-17 · `d01fbf0`. App-specific code moved to a new Domain project (Domain/Api/RestfulBooker, Domain/Models/<App>, Domain/TestData/<App>); Core keeps only generic code. Tests/Unit/Architecture/CoreBoundaryTests enforces the boundary (no references to Domain, Pages or test projects; no app-named namespaces). Unit 44/44, Playwright 15/15. Not done: the optional split of Core into a light core plus Core.Playwright / Core.Logging.Elastic add-ons (see R38 for the mobile part).
 - **Source:** external architecture feedback, 2026-11-17 ("the golden rule of Core: zero references to Page Objects, UI locators or specific test suites").
 - **Where:** `Core/Api/RestfulBooker/`, `Core/Models/{RestfulBooker,SauceDemo,Todo}/`, `Core/TestData/{RestfulBooker,SauceDemo,Todo}/`. Only `Tests` and `Tests/Unit` use them; `Pages` doesn't.
 - **Problem:** Core mixes the reusable engine (configuration, driver/client factories, `TestRunner`, logging, the `TestDataLoader`) with models, Builders/Mothers and auth for three specific apps. Another product team couldn't consume Core (for example as an internal NuGet package) without inheriting SauceDemo/Restful Booker/TodoMVC code. Core also references Playwright and the Elasticsearch client, so even a mobile-only or API-only consumer would get both.
@@ -935,7 +1083,9 @@ Goal (owner, 2026-11-17): every external library replaceable, plug and play. Dir
 <a id="r67"></a>
 ### R67. Log lines are formatted and redacted twice (run log file + console)
 
-- **Status:** Open, 2026-12-03. Optional simplification from `code-review` during the R66 pre-commit review.
+- **Implementation / current status — 2026-12-03:** Closed in the uncommitted working tree. `Core/Logging/LogText.cs` centralizes message redaction, metadata redaction/JSON serialization and optional continuation indentation. Console and file keep their existing envelopes and separators. This removes duplicated implementation; both independent sinks still invoke redaction, and no performance improvement is claimed. Existing file/console/redaction regressions pass in the final 288-pass unit run, and the headed application run writes its log normally.
+
+- **Prior status:** Open, 2026-12-03. Optional simplification from `code-review` during the R66 pre-commit review.
 - **Where:** `Core/Logging/Files/RunLogFile.cs` (`Write`), `Core/Logging/Console/ConsoleLoggingService.cs` (`Write`).
 - **Observation:** both build `<time> <level> [<name>] <message>`, redact the message and serialize redacted metadata, so every line is redacted twice when the console logger is in use. Volume is a few lines per test, so the cost is negligible; the duplicated formatting means a fix has to be made in two places.
 - **Fix (optional):** a shared line formatter/redaction step used by both sinks, or redact once in the decorator and pass the redacted text on.

@@ -76,6 +76,8 @@ TestAutomationProj/
 │
 ├── Tests/                             # All tests
 │   ├── Tests.csproj                   # Playwright tests: Api/ + UI/Web/ (one project, run in CI)
+│   ├── Configuration/                 # SuiteSettings (application sections) + SuiteConfigurationProvider
+│   ├── Workflows/SauceDemo/            # CheckoutFacade pilot over the shared page objects
 │   ├── Api/                           # BookingApi{Get,Post,Update,Patch,Delete,HealthCheck}Tests
 │   ├── UI/
 │   │   ├── Web/                       # Playwright web UI tests, one folder per app with a <App>TestBase
@@ -180,7 +182,7 @@ All four settings files load the same way (`Core.Configuration.SettingsLoader`, 
 
 | File | Loaded by | Prefix | Example | Aliases |
 |---|---|---|---|---|
-| `Tests/testsettings.json` | `ConfigurationProvider.Current` | `TESTS_` | `TESTS_RestfulBooker__Password=…` | `BROWSER`, `HEADLESS` |
+| `Tests/testsettings.json` | `SuiteConfigurationProvider.Current` | `TESTS_` | `TESTS_RestfulBooker__Password=…` | `BROWSER`, `HEADLESS` |
 | `providers.json` | `ProvidersConfigProvider.Current` | `PROVIDERS_` | `PROVIDERS_Logging=console`, `PROVIDERS_Secrets__1=azure-keyvault` | – |
 | `logging-config.json` | `LoggingConfigProvider.Current` | `LOGGING_` | `LOGGING_Elastic__Url=…` | `ELASTIC_URL`, `ELASTIC_USERNAME`, `ELASTIC_PASSWORD`, `ELASTIC_CERT_FINGERPRINT` |
 | `Tests/UI/Mobile/mobilesettings.json` | `MobileSettingsProvider.Current` | `MOBILE_` | `MOBILE_Device__Udid=…` | `APPIUM_URL`, `DEVICE_NAME` |
@@ -257,7 +259,7 @@ Then put it at `Tests/test-data/<App>/<TestClass>/<Scenario>.json` with a matchi
 
 ## 🧾 Logging (Pluggable Providers)
 
-Which provider is used is chosen in **`providers.json`** at the repo root (`"Logging": "elastic"` or `"console"`; `ResultsPublisher` follows it unless set; `"Reporting": "allure"` or `"console"`; `"Http": "playwright"` or `"httpclient"` for API tests; `"Resilience": "polly"` or `"builtin"` for retries; `"Ui": "playwright"` or `"selenium"` for web UI; `"MobileUi": "appium"`), overridable with `PROVIDERS_Logging=console`. Each test project registers the providers it can use in its `TestRunSetup` (`Framework.Configure(new ElasticLoggingPlugin(), …)`); console is built in. At startup the run prints the selection, e.g. `[Providers] Logging=elastic, ResultsPublisher=elastic, Secrets=environment`.
+Which provider is used is chosen in **`providers.json`** at the repo root (`"Logging": "elastic"` or `"console"`; `ResultsPublisher` follows it unless set; `"Reporting": "allure"` or `"console"`; `"Http": "playwright"` or `"httpclient"` for API tests; `"Resilience": "polly"` or `"builtin"` for retries; `"Ui": "playwright"` or `"selenium"` for web UI; `"MobileUi": "appium"`), overridable with `PROVIDERS_Logging=console`. Each test project registers the providers it can use in its `TestRunSetup` (`Framework.Configure(new ElasticLoggingPlugin(), …)`); console is built in. Configure once from `TestRunSetup`, before resolving services; a second successful configuration in the same process is rejected. At startup the run prints the selection, e.g. `[Providers] Logging=elastic, ResultsPublisher=elastic, Secrets=environment`.
 
 The Playwright tests (`Tests/`) and the Mobile suite read the provider settings from `logging-config.json`. `LoggingConfigProvider.Current` loads it once, finding the file by walking up from the test run directory until it reaches a folder containing `logging-config.json`, and then applies environment overrides.
 
@@ -471,7 +473,7 @@ public Task Cart_Should_ContainProduct_When_ProductAdded() => RunAsync(async () 
 
 1. Add a page object in `Pages/<App>/` (inherit `Pages.Common.BasePage`; it takes the test's `IUiSession`), exposing `IElement`s for assertions and async intent methods for actions. Locate elements with `TestId("…")` or `Session.Find(Locate.Role(...) / Locate.Placeholder(...))`, and filter with `WithChild(...)`, not CSS classes. Methods that navigate return the next page object (`var cart = await inventory.OpenCartAsync();`). Entry pages open with `BasePage.GotoAsync("./")`, which retries a navigation that fails with a network error (`net::ERR_*`) up to twice.
 2. Add a model in `Domain/Models/<App>/` and a Builder + Mother in `Domain/TestData/<App>/`. Put `[Theory]` cases in a `[MemberData]` source built from them. Use JSON (`Tests/test-data/<App>/<TestClass>/<Scenario>.json` via `TestDataLoader`) only for large tables or data owned outside the code (see below) cases.
-3. For a new app, add its URL to `testsettings.json` / `TestSettings` and a `Tests/UI/Web/<App>/<App>TestBase.cs` that inherits `UiTestBase` and overrides `BaseUrl`.
+3. For a new app, add its URL to `testsettings.json` / `Tests.Configuration.SuiteSettings` and a `Tests/UI/Web/<App>/<App>TestBase.cs` that inherits `UiTestBase` and overrides `BaseUrl`.
 4. Add a test class in `Tests/UI/Web/<App>/` that inherits the app's test base (takes `BrowserFixture`) and carries `[ReportSuite("UI Web", "<App>", "<Feature>")]`, `[ReportTags("ui", "<app>", "<feature>", ...)]` and `[Trait("Category", "regression")]` (add `smoke` if it belongs in PR runs). Write each test as `[Fact] public Task X() => RunAsync(async () => { ... });` and assert with `Ui.Expect(...)` (from `Core.Ui`).
 
 ### API

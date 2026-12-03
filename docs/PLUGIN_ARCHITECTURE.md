@@ -30,7 +30,7 @@ flowchart TB
 - **Scenarios** (tests, page objects, domain code) use only framework contracts and helpers. They never import a vendor namespace.
 - **`Core`** holds the contracts, the shared models and the engine (`TestRunner`, `CleanupTracker`, `Poll`, settings loading). It references no vendor package.
 - **Adapters** implement one contract with one library. Each is its own project under `Core/<Area>/<Vendor>/`, the layout the existing add-ons already use (`Core/Mobile`, `Core/Security/AzureKeyVault`, `Core/Messaging/{Kafka,RabbitMq}`).
-- **The composition root** (the test project's `TestRunSetup` module initializer) calls `Framework.Configure(...)` with the plugins of the adapters that project references. The built-in providers (console logging and results, environment secrets) are always registered; `providers.json` (repo root, `PROVIDERS_*` overrides) names which one is used for each contract.
+- **The composition root** (the test project's `TestRunSetup` module initializer) calls `Framework.Configure(...)` once per process, before creating fixtures or resolving services, with the plugins of the adapters that project references. Further configuration attempts after success are rejected; a failed setup can be retried. The built-in providers (console logging and results, environment secrets) are always registered; `providers.json` (repo root, `PROVIDERS_*` overrides) names which one is used for each contract.
 
 `providers.json` today:
 
