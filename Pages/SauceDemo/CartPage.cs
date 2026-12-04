@@ -12,6 +12,22 @@ public sealed class CartPage(IUiSession session) : SauceDemoPage(session)
     public async Task RemoveAsync(string productName) =>
         await Item(productName).Find(Locate.Role(UiRole.Button, "Remove")).ClickAsync();
 
+    public async Task RemoveAllAsync()
+    {
+        var items = TestId("inventory-item");
+        var count = await items.CountAsync();
+        for (var index = 0; index < count; index++)
+        {
+            await items.First.Find(Locate.Role(UiRole.Button, "Remove")).ClickAsync();
+        }
+    }
+
+    public async Task<InventoryPage> ContinueShoppingAsync()
+    {
+        await TestId("continue-shopping").ClickAsync();
+        return new InventoryPage(Session);
+    }
+
     public async Task<CheckoutInformationPage> CheckoutAsync()
     {
         await TestId("checkout").ClickAsync();

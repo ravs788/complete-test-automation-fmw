@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-04: SauceDemo shopping and Restful Booker regression cases
+
+- Add ten SauceDemo cases each for desktop and mobile web, including edited checkout totals, cancellation, validation recovery and cart updates from product details.
+- Wait for the product details screen before reading its title or price. Run mobile cases sequentially and clear the cart through the app before each shopping journey (R81).
+- Add ten Restful Booker cases covering guest search, rename and deletion, explicit zero and false values, and additional-needs round trips.
+
 ## 2026-12-04: Repository presentation and local application pilot (R77–R79)
 
 - Complete the confirmed MIT attribution and GitHub description/topics.

@@ -7,7 +7,7 @@ The mobile suite lives in `Tests/UI/Mobile` as its own project (`Tests.UI.Mobile
 
 The Appium adapter (settings + provider, driver factory/options, gestures and the `appium` UI driver, `AppiumUiPlugin`) lives in a separate library, **`Core.Mobile`** (R38, R47), so any mobile suite can reference it while `Core` stays free of Appium/Selenium. Appium speaks W3C WebDriver, so its sessions reuse the WebDriver session of the Selenium adapter (`Core.Ui.Selenium`) and add the `IMobileGestures` capability (swipe, scroll, scroll until visible). The test base and the tests stay in `Tests/UI/Mobile`; page objects are shared in `Pages/`.
 
-- **Status:** Android mobile web works (one SauceDemo smoke test). iOS and native apps are supported by the driver code but have no tests yet.
+- **Status:** SauceDemo has a device-verified Android login smoke test and ten shopping regression cases. The new journeys have headed Chromium mobile-emulation verification. Appium device verification is pending. The driver supports iOS and native apps, which have no tests yet.
 - **CI:** all runs compile the project in the Linux job. Scheduled/manual runs also execute Android smoke in a separate `macOS-15` job using `scripts/unix/run_mobile_ci.sh`; results and diagnostics are published as `mobile-results`. As of run 118 (2026-11-17) the emulator boots and Appium starts a session; the remaining session timeout (Chromedriver download and Chrome's first start inside the session) is addressed by the Chromedriver pre-download and Chrome warm-up below (R33), pending a manual run to confirm. See [GETTING_STARTED.md](GETTING_STARTED.md).
 - **Hosted emulator:** `scripts/unix/run_mobile_ci.sh` boots it headless (`-no-window -gpu swiftshader_indirect`) with 3 GB. Hosted agents have fewer than 6 cores, so the emulator always gives Android a single vCPU (it ignores `-cores`), which makes the first boot slow and uneven (446–505 s in runs 115/118, more than 600 s in run 127). The boot budget is `BOOT_TIMEOUT_SECONDS` (script default 600; the pipeline sets 900 and gives the job 45 minutes), and progress is logged to `boot-progress.log` in the `mobile-results` artifact. After boot it waits for background app compilation to settle, then pre-installs Appium's helper apps (`[settle]` / `[preinstall]` lines in `boot-progress.log`), because on one core Appium's 20 s install limit is too short (R33). Before Appium starts it also reads the device's Chrome version, pre-downloads the matching Chromedriver (legacy index below Chrome 115, Chrome for Testing from 115) and passes it as `MOBILE_Android__ChromedriverExecutable`, and pre-warms Chrome once with first-run screens disabled (`[chrome]` lines). The warm-up only helps because `NoReset` keeps Chromedriver from clearing Chrome's data again at session start (run 130). The .NET client's command timeout is raised to 300 s (`MOBILE_Server__CommandTimeoutSec`) on CI.
 
@@ -37,14 +37,15 @@ Core/Mobile/                       # Appium adapter (Core.Mobile.csproj → Core
 ├── Interactions/                  # GestureHelper (tap/swipe/scroll), used by IMobileGestures
 └── Ui/                            # AppiumUiDriverFactory, AppiumUiSession (WebDriver session + IMobileGestures), AppiumUiPlugin
 
-Tests/UI/Mobile/                   # the mobile test suite (Tests.UI.Mobile.csproj → Core.Mobile, Pages)
+Tests/UI/Mobile/                   # the mobile test suite (Tests.UI.Mobile.csproj → Core.Mobile, Pages, Domain)
 ├── Tests.UI.Mobile.csproj
 ├── mobilesettings.json            # Appium server, platform, device, android/ios, behavior
 ├── Infrastructure/
 │   ├── MobileTestBase.cs          # IUiSession per test (RunAsync), screenshot on failure, results publishing
 │   └── TestRunSetup.cs            # composition root (AppiumUiPlugin, …)
 └── SauceDemo/
-    └── SauceDemoTests.cs
+    ├── SauceDemoTests.cs
+    └── ShoppingJourneyTests.cs
 ```
 
 | Playwright side | Mobile equivalent |
@@ -125,6 +126,10 @@ scripts/unix/run_mobile_android_web.sh                  # scripts\windows\run_mo
 ```
 
 The scripts run `dotnet test Tests/UI/Mobile/Tests.UI.Mobile.csproj --filter "Category=smoke"`.
+With an Appium server and a booted device, select the shopping regression class with
+`dotnet test Tests/UI/Mobile/Tests.UI.Mobile.csproj --filter "FullyQualifiedName~ShoppingJourneyTests"`.
+The mobile project compiles the shared SauceDemo workflows from `Tests/Workflows/SauceDemo`.
+The mobile project runs cases sequentially on the configured device. The shopping cases clear the cart through the app after login so they can reuse the warmed Chrome profile.
 
 ---
 

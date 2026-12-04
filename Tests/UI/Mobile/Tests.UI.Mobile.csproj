@@ -26,10 +26,16 @@
   <ItemGroup>
     <ProjectReference Include="..\..\..\Core\Mobile\Core.Mobile.csproj" />
     <ProjectReference Include="..\..\..\Pages\Pages.csproj" />
+    <ProjectReference Include="..\..\..\Domain\Domain.csproj" />
     <ProjectReference Include="..\..\..\Core\Logging\Elastic\Core.Logging.Elastic.csproj" />
     <ProjectReference Include="..\..\..\Core\Reporting\Allure\Core.Reporting.Allure.csproj" />
     <ProjectReference Include="..\..\..\Core\Resilience\Polly\Core.Resilience.Polly.csproj" />
     <ProjectReference Include="..\..\..\Core\Security\AzureKeyVault\Core.Security.AzureKeyVault.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\..\Workflows\SauceDemo\CheckoutFacade.cs" Link="Workflows\SauceDemo\CheckoutFacade.cs" />
+    <Compile Include="..\..\Workflows\SauceDemo\ShoppingJourneys.cs" Link="Workflows\SauceDemo\ShoppingJourneys.cs" />
   </ItemGroup>
 
   <Target Name="CleanAllureResults" AfterTargets="Clean">

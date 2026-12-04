@@ -40,12 +40,14 @@ flowchart TB
     class ADDONS,CORE core
 ```
 
+The web and mobile projects compile the shared SauceDemo workflows from `Tests/Workflows/SauceDemo`.
+
 Exact references:
 
 | Project | Uses |
 |---|---|
 | `Tests` (API + web UI) | `Pages`, `Domain`, `Core`, `Core.Http.Playwright`, `Core.Logging.Elastic`, `Core.Reporting.Allure`, `Core.Resilience.Polly`, `Core.Security.AzureKeyVault`, `Core.Ui.Playwright`, `Core.Ui.Selenium` |
-| `Tests.UI.Mobile` (Appium) | `Pages`, `Core.Mobile`, `Core.Logging.Elastic`, `Core.Reporting.Allure`, `Core.Resilience.Polly`, `Core.Security.AzureKeyVault` |
+| `Tests.UI.Mobile` (Appium) | `Pages`, `Domain`, `Core.Mobile`, `Core.Logging.Elastic`, `Core.Reporting.Allure`, `Core.Resilience.Polly`, `Core.Security.AzureKeyVault` |
 | `Tests.Unit` (framework self-tests) | `Core`, `Domain`, `Pages` and every adapter, so it can test them |
 | `Tests.Contract` (UI driver contract tests) | `Core`, `Core.Ui.Playwright`, `Core.Ui.Selenium` |
 | `Pages`, `Domain` | `Core` |
