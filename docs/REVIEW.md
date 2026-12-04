@@ -28,12 +28,13 @@ No open items. R77–R80 were implemented and verified locally on 2026-12-04 on 
 <details open>
 <summary>Show or hide this section</summary>
 
-6 items: 3 blocked (mobile work deferred), 2 implemented with verification pending and 1 not reproduced.
+7 items: 3 blocked (hosted mobile work deferred), 3 implemented with verification pending and 1 not reproduced.
 
 | ID | Priority | Status | Closed in | Item | Area |
 |---|---|---|---|---|---|
 | R32 | P2 | Blocked (mobile work deferred) | – | [Android emulator doesn't finish booting on the hosted Mac within 300 s](#r32) | CI / mobile |
 | R33 | P2 | Blocked (mobile work deferred) | – | [Appium's 20 s helper-app install timeout is too short for the hosted emulator](#r33) | CI / mobile |
+| R81 | P2 | Implemented (verification pending) | – | [Mobile shopping cases can share cart state and overlap on one device](#r81) | Tests / mobile isolation |
 | R16 | P3 | Blocked (mobile work deferred) | – | [Mobile suite not in CI](#r16) | CI |
 | R65 | P3 | Implemented (verification pending) | – | [Define an artifact sensitivity and publication policy](#r65) | Security hardening / diagnostics |
 | R68 | P3 | Open (not reproduced) | – | [Messaging unit tests hang when coverage is collected locally](#r68) | Tests / coverage |
@@ -128,6 +129,45 @@ No open items. R77–R80 were implemented and verified locally on 2026-12-04 on 
 ---
 
 </details>
+
+## Commit-specific six-skill review — 2026-12-04 (SauceDemo and Restful Booker)
+
+Reviewed the staged scenario, page-object, mobile project and documentation changes on `main` against `91dce61`. The change adds ten discovered cases each for web, mobile and API. The Azure PR filter selects the API cases and SauceDemo smoke. The broader web runs include the new web cases. The separate Android job still selects smoke. Hosted mobile work under R16/R32/R33 remains deferred.
+
+| Skill | Outcome and evidence |
+|---|---|
+| Code review | Traced browser and Appium session ownership, checkout page transitions, linked MSBuild sources, and API creation/cleanup across failures. Fixed the mobile profile and device isolation issue under R81. Cross-checked names and scope against the existing UI/HTTP adapter contracts. |
+| Test review | The Dec 4 native web report showed three strict-mode failures on product details because the same test IDs matched six inventory rows during navigation. The shared journeys now wait for the details-specific Back to products button before asserting the name or price, using the test-ID convention from R9. Checkout assertions check cart contents, totals, validation and completion. API assertions check exact seeded search results, stored values and deletion. No fixed waits or generic assertion retries were introduced. |
+| Coverage review | Classified the exercise of the changed page paths below. The available Cobertura reports predate these changes or cover unrelated suites. No measured changed-line or branch coverage is available. Playwright CLI is the authorized executor and cannot instrument the .NET assemblies. Appium device and Selenium provider evidence remain unavailable for the new cases. |
+| Documentation review | Updated the mobile layout, application state setup, smoke and regression filters, dependency reference diagram and onboarding. The previous Selenium result is labeled historical (R59 follow-up) and the changelog summarizes the change. Checked the affected paths and command filters against the staged project and source. |
+| Test modernization | Retain test-ID locators and retrying state assertions, the shared UI contract and xUnit v2. The mobile suite uses xUnit's assembly-level serialization for its single device. The API uses the existing nullable patch model and System.Text.Json's null-only omission, preserving zero and false. No dependency or runner migration is needed for this diff. Playwright 1.64.1, xUnit 2.9.3 with runner 2.8.2, and Appium.WebDriver 8.0.0 were inspected. Allure still documents v2 runner compatibility. |
+| Security review | No new security defect identified in the staged changes. See the scoped control notes below. The 2026-12-04 NuGet advisory query against nuget.org with direct and transitive dependencies reported no vulnerable packages in the restored solution. Browser binaries, Appium server, remote infrastructure and artifact governance were outside that package query. |
+
+| Changed behavior | Scenario evidence and limits |
+|---|---|
+| Inventory, details and cart | Product selection, detail price, add/remove and continuing shopping are exercised by the edited checkout and detail-removal flows. Mobile emulation also checks removing two retained items before each signed-in journey (R81). |
+| Checkout information, overview and completion | Three required-field rows cover error and recovery. The other journeys exercise both cancel destinations, totals, confirmation and returning to an empty cart. |
+| API query, patch and cleanup | Prior matching headed CLI evidence from Dec 4 covers the ten live API scenarios against unchanged API test behavior. Existing C# fixture cleanup registers each returned booking ID, including setup decoys and the explicitly deleted booking. The live CLI checks cleaned their own records and do not provide native xUnit or coverage results. |
+| Appium assembly and project wiring | Build and test discovery verify the wiring. The recorded Dec 4 native mobile attempt failed before executing any journey when the local Appium endpoint refused the session connection. The device execution gap and acceptance check are tracked under R81. |
+
+Final verification passed the full solution build with zero warnings and errors, all ten headed Chrome CLI scenarios, and all ten headed Chrome mobile-emulation scenarios. The browser checks ran separately from the xUnit test bodies. Both test windows were closed.
+
+Security control scope:
+
+- **Secrets and test data:** Tests use existing demo identities and synthetic checkout and booking data. New scenarios pass credentials through existing login and auth APIs. They do not write tokens or credentials into report step names or query strings.
+- **HTTP and input:** The API queries encode dynamic names and keep their endpoint path relative. Authenticated requests use the existing configured transport and its redirect guard (R64). Default demo endpoints are HTTPS. TLS configuration, process launching, custom deserialization and filesystem inputs are unchanged or inapplicable.
+- **Reports and delivery:** Existing artifact handling is used. The review did not verify hosted access or retention, alternate provider settings or external service permissions. Existing R65 verification remains pending. CI permissions and artifact publication behavior are unchanged.
+
+Current primary sources checked on 2026-12-04: [Playwright locator strictness](https://playwright.dev/dotnet/docs/locators#strictness), [Playwright assertions](https://playwright.dev/dotnet/docs/test-assertions), [xUnit parallel execution](https://xunit.net/docs/running-tests-in-parallel), [Allure xUnit compatibility](https://allurereport.org/docs/xunit/), [Appium capabilities](https://appium.io/docs/en/latest/guides/caps/), [System.Text.Json omission rules](https://learn.microsoft.com/en-us/dotnet/standard/serialization/system-text-json/ignore-properties), [NuGet package auditing](https://learn.microsoft.com/en-us/nuget/concepts/auditing-packages), [OWASP logging exclusions](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html#data-to-exclude) and [NIST SSDF 1.1](https://csrc.nist.gov/pubs/sp/800/218/final). The security review uses these as guidance without claiming formal compliance.
+
+<a id="r81"></a>
+### R81. Mobile shopping cases can share cart state and overlap on one device
+
+- **Priority / kind:** P2, test isolation defect. **Status:** Implemented (verification pending).
+- **Origin and scope:** 2026-12-04, code review, test review, coverage review and test modernization on `main`, staged shopping cases against `91dce61`.
+- **Evidence and consequence:** `Core/Mobile/Driver/MobileOptionsBuilder.cs:97` retains Chrome data under the configured NoReset setting. Cart-only cases leave selected products, so later cases can encounter stale items or already-selected products. The Dec 4 mobile log shows the two classes trying to start sessions concurrently against the same configured device.
+- **Action:** `Tests/UI/Mobile/Infrastructure/TestRunSetup.cs:11` serializes the assembly. `Tests/UI/Mobile/SauceDemo/ShoppingJourneyTests.cs:52` opens the cart after login, removes retained items through the UI, verifies zero items and returns to inventory. The profile warm-up configuration stays available.
+- **Acceptance:** On an Appium-connected device with NoReset enabled, seed two cart items and run the mobile assembly twice. Both shopping runs should start with an empty cart, and session start/finish logs should show no overlap. Headed mobile emulation exercises the seeded cart setup. Device verification is pending.
 
 ## Commit-specific six-skill review — 2026-12-04 (repository polish and local target)
 
@@ -1214,6 +1254,7 @@ Goal (owner, 2026-11-17): every external library replaceable, plug and play. Dir
 <a id="r59"></a>
 ### R59. Setup and dependency documentation contradicts current implementation
 
+- **2026-12-04 follow-up (documentation review):** Updated the mobile regression filter and Domain reference, and labeled the previous Selenium result in Getting Started as historical. See the SauceDemo commit review.
 - **Status:** Closed, 2026-11-18; verified in `572cad6` on `fix/review-r54-r59`.
 - **Implementation:** Corrected README, GETTING_STARTED and ARCHITECTURE to describe configured scheduled/manual mobile CI with blocked hosted verification, automatic UDID selection and the optional Selenium web adapter. Updated the package comment and removed the driver-specific Pages label.
 - **Verification completed:** Compared wording with pipeline jobs, the empty shared UDID and Selenium/Appium project references. Local Markdown target/anchor checks and git diff --check validate the edited documentation; no mobile execution was needed.
@@ -1252,6 +1293,7 @@ Goal (owner, 2026-11-17): every external library replaceable, plug and play. Dir
 <a id="r9"></a>
 ### R9. CSS-class locators
 
+- **2026-12-04 follow-up (code review, test review, test modernization):** The staged SauceDemo details page uses the screen-specific Back to products test ID as a readiness check in the journey. This replaces a class-based scope while guarding the three observed strict-mode failures. See the SauceDemo commit review.
 - **Status:** Closed, 2026-11-14 · `beadaa5`. BasePage.TestId(id) with a per-app attribute (SauceDemoPage: data-test; default data-testid), plus GetByRole / GetByPlaceholder. No CSS class or #id selectors remain in Pages/. All 8 UI tests pass.
 - **Where:** `Pages/SauceDemo/*` (`.title`, `.inventory_item`, `.cart_item`, …), `Pages/Todo/TodoPage.cs`.
 - **Problem:** styling classes change more often than behaviour, so these locators break easily. SauceDemo exposes `data-test` attributes.

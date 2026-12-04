@@ -7,6 +7,9 @@ using Core.Reporting.Allure;
 using Core.Resilience.Polly;
 using Core.Security.AzureKeyVault;
 
+// The suite targets one configured device and browser profile.
+[assembly: CollectionBehavior(DisableTestParallelization = true)]
+
 namespace Tests.UI.Mobile.Infrastructure;
 
 /// <summary>Runs once when the test assembly is loaded, before any test.</summary>
