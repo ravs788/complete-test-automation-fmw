@@ -19,7 +19,7 @@ Findings from the 2026-11-18 security review (R61–R65), the owner-requested fa
 <details open>
 <summary>Show or hide this section</summary>
 
-No open items. R77–R80 were implemented and verified locally on 2026-12-04 on `feat/repository-polish-local-target`; these changes are not yet committed.
+No open items. The hosted verification work is listed below.
 
 </details>
 
@@ -28,16 +28,19 @@ No open items. R77–R80 were implemented and verified locally on 2026-12-04 on 
 <details open>
 <summary>Show or hide this section</summary>
 
-7 items: 3 blocked (hosted mobile work deferred), 3 implemented with verification pending and 1 not reproduced.
+10 items: 3 blocked (hosted mobile work deferred), 6 implemented with verification pending and 1 not reproduced.
 
 | ID | Priority | Status | Closed in | Item | Area |
 |---|---|---|---|---|---|
 | R32 | P2 | Blocked (mobile work deferred) | – | [Android emulator doesn't finish booting on the hosted Mac within 300 s](#r32) | CI / mobile |
 | R33 | P2 | Blocked (mobile work deferred) | – | [Appium's 20 s helper-app install timeout is too short for the hosted emulator](#r33) | CI / mobile |
 | R81 | P2 | Implemented (verification pending) | – | [Mobile shopping cases can share cart state and overlap on one device](#r81) | Tests / mobile isolation |
+| R82 | P2 | Implemented (verification pending) | – | [Require each mandatory CI suite to execute tests](#r82) | CI / test execution |
 | R16 | P3 | Blocked (mobile work deferred) | – | [Mobile suite not in CI](#r16) | CI |
 | R65 | P3 | Implemented (verification pending) | – | [Define an artifact sensitivity and publication policy](#r65) | Security hardening / diagnostics |
 | R68 | P3 | Open (not reproduced) | – | [Messaging unit tests hang when coverage is collected locally](#r68) | Tests / coverage |
+| R83 | P3 | Implemented (verification pending) | – | [Use controlled suites for PR validation and run public demos separately](#r83) | CI / reliability |
+| R84 | P3 | Implemented (verification pending) | – | [Include shared browser driver contracts in coverage evidence](#r84) | CI / coverage |
 | R36 | P4 | Implemented (verification pending) | – | [No secret-provider abstraction (e.g. Key Vault) behind SettingsLoader](#r36) | Security / configuration |
 
 </details>
@@ -45,12 +48,13 @@ No open items. R77–R80 were implemented and verified locally on 2026-12-04 on 
 ## Closed review items
 
 <details>
-<summary>Show the 74 closed items</summary>
+<summary>Show the 75 closed items</summary>
 
-74 closed items. Closure dates and verification history are preserved below.
+75 closed items. Closure dates and verification history are preserved below.
 
 | ID | Priority | Status | Closed in | Item | Area |
 |---|---|---|---|---|---|
+| R85 | P3 | Closed | 2026-12-08 · this commit | [Document both Linux CI jobs and their diagnostics](#r85) | Documentation / CI |
 | R80 | P2 | Closed | 2026-12-04 · this commit | [Selenium resolves root-relative navigation as a file URL](#r80) | UI / adapter contracts |
 | R79 | P3 | Closed | 2026-12-04 · this commit | [Pilot a controlled local API and UI test target](#r79) | Test modernization / reliability |
 | R78 | P3 | Closed | 2026-12-04 · this commit | [Separate README onboarding from detailed reference](#r78) | Documentation / onboarding |
@@ -129,6 +133,82 @@ No open items. R77–R80 were implemented and verified locally on 2026-12-04 on 
 ---
 
 </details>
+
+## Commit-specific six-skill review — 2026-12-08 (Linux CI)
+
+Scope: staged R82–R84 pipeline, runner script, test project, runsettings and documentation on `main` against `b5c9846`. All six reviews apply. Current index: 75 closed, 3 blocked, 6 implemented with verification pending and 1 not reproduced.
+
+| Skill | Outcome and evidence |
+|---|---|
+| Code review | Traced job independence, filters, artifact paths and exit propagation. The wrapper uses a fresh result directory and requires positive TRX execution after runner success. Allure copying preserves the suite exit code, and optional coverage runs after baseline publication. No additional defect identified. |
+| Test review | Compared selectors to TaskBoard traits and public suites, and inspected TaskBoard lifecycle and both browser fixtures. Existing assertions and resource ownership are preserved. Reused the matching shell harness for no matches, all skips, missing/malformed TRX, partial skips, suite failure and simulated demo failure. The harness does not establish native VSTest or hosted behavior. |
+| Coverage review | PR runs omit collection. On non-PR runs the unit, TaskBoard and public suites retain collection, and the separate contract coverage run selects both browser adapter assemblies. Historical unit Cobertura files do not cover this CI change. No current measured coverage or fresh native contract execution. Playwright CLI cannot run this xUnit/Coverlet path. R84 retains the hosted acceptance checks for both assemblies, test counts and duration. |
+| Documentation review | Fixed R85 and checked job names, trigger filters, artifact names, publication flags, file references and ledger counts against the staged implementation. Rendered the CI Mermaid diagram and confirmed both Linux job labels. |
+| Test modernization | Azure independent jobs, VSTest run settings and the Coverlet 6.0.2 collector fit the current pilot. The package catalog has a newer collector line. Keep the existing central pin through the baseline comparison to isolate the CI wiring change. No runner or package upgrade proposed for this commit. |
+| Security review | No issue identified in changed paths. Shell arguments are quoted and suite identifiers are fixed by CI. Restored contract direct and transitive packages reported no advisories in the current nuget.org query. Publication gates were checked for all Linux result and artifact tasks. See control scope below. |
+
+Reused the passing Release build of `ci.slnf` with zero warnings/errors for the same project and settings. Subsequent changes are documentation and a pipeline comment. Scoped formatter verification and staged whitespace checks passed. No hosted build was triggered.
+
+| Behavior | Existing evidence | Hosted check |
+|---|---|---|
+| R82, fail when a required suite executes zero tests | Stubbed runner and an existing passing TRX with optional skips | Exercise the no-match and all-skipped paths with native VSTest and diagnostic publication disabled. |
+| R83, keep controlled results visible during a demo failure | Independent job definitions and stubbed demo failure | Observe both job results, artifact names and PR checks during an authorized hosted comparison. |
+| R84, produce scoped driver coverage | Matching build, collector configuration, separate baseline and instrumented paths | Check that Playwright and Selenium both appear with executed lines, and compare native TRX counts and duration. |
+
+| Security control | Outcome and scope |
+|---|---|
+| CI identity and credentials | The added job uses hosted agents and standard `checkout: self` without persisted credentials, new token mappings, variable groups or service connections. Effective Azure permissions, fork secret policy and GitHub required-check settings were unverified. |
+| Artifact content and access | The diagnostic parameter gates Linux TRX, coverage and Allure/log artifacts. TaskBoard data is synthetic and served on loopback. The contract artifact includes test result diagnostics and source coverage paths. Hosted reader access, retention and restricted publication remain pending under R65. |
+| Dependencies and execution | The restored contract project uses the centrally pinned test-only collector, 6.0.2. The shell resolves its TRX inside a new suite directory and parses it without evaluating process output. NuGet advisory inspection is scoped to the restored contract project. |
+| Network and application controls | No changed TLS, proxy, authentication, redirect, application data or database code. Those controls and mobile infrastructure are outside the staged delta. |
+
+Primary sources checked 2026-12-08: [Azure job dependencies](https://learn.microsoft.com/en-us/azure/devops/pipelines/process/phases), [VSTest run settings](https://learn.microsoft.com/en-us/visualstudio/test/configure-unit-tests-by-using-a-dot-runsettings-file), [Coverlet 6.0.2 integration](https://github.com/coverlet-coverage/coverlet/blob/v6.0.2/Documentation/VSTestIntegration.md), [collector package versions](https://www.nuget.org/packages/coverlet.collector), [Azure checkout credentials](https://learn.microsoft.com/en-us/azure/devops/pipelines/yaml-schema/steps-checkout), [Azure fork policy](https://learn.microsoft.com/en-us/azure/devops/pipelines/security/repos), [Azure artifacts](https://learn.microsoft.com/en-us/azure/devops/pipelines/artifacts/pipeline-artifacts), [NuGet advisory auditing](https://learn.microsoft.com/en-us/nuget/concepts/auditing-packages) and [NIST SSDF 1.1](https://csrc.nist.gov/pubs/sp/800/218/final). Used as guidance for the changed controls.
+
+<a id="r85"></a>
+### R85. Document both Linux CI jobs and their diagnostics
+
+- **Priority / kind / status:** P3, documentation mismatch, closed in this change.
+- **Origin and scope:** 2026-12-08, documentation review of the R83/R84 changes against `b5c9846`.
+- **Evidence and consequence:** `docs/DIAGRAMS.md:200–235` and `docs/SECURITY.md:33–38` still described one Linux job. The staged `azure-pipelines.yml` runs two jobs and publishes TaskBoard and controlled coverage separately. The old guidance misdirected readers looking for controlled diagnostics.
+- **Action and verification:** Updated the Mermaid CI flow, trigger and artifact tables and security parameter explanation. Checked job labels, optional coverage and artifact destinations against parsed YAML. Rendered an SVG preview with Mermaid CLI 11.12.0 and confirmed both Linux job labels. Hosted publication remains pending.
+
+## Framework modernization assessment — 2026-12-07
+
+- **Scope:** `test-modernization-skill`, clean `main` at `8575cbf` before this ledger update. Inspected Azure filters and reporting, package pins, the TaskBoard lifecycle and provider matrix, the driver contract project and recent review history.
+- **Outcome:** Start with R82, then pilot R83 and add R84 to a main-branch coverage run. TaskBoard already verifies isolated loopback hosts and exercises both HTTP transports and both UI adapters. The existing coverage recommendation from November is now tracked in R84. R79 stays closed for the local pilot. Mobile and other pending dispositions retain their existing acceptance criteria.
+- **Stack:** Retain .NET 10 LTS, Playwright and Selenium contracts, and the current xUnit 2.9.3 / VS adapter 2.8.2 / Allure 2.15.0 combination. Microsoft lists .NET 10 support through November 2028. The current Allure xUnit integration documents v2 support, and its separate v3 integration is listed as preview. Revisit after a stable integration can reproduce CI result counts, Allure steps, attachments and history in a pilot. Keep the current integration if any of those checks regress. [.NET support policy](https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core), [Allure xUnit prerequisites](https://allurereport.org/docs/xunit/), [Allure xUnit v3 on NuGet](https://www.nuget.org/packages/Allure.Xunit.v3/).
+- **Verification:** Static inspection and current primary-source research on 2026-12-07. Local SDK reports 10.0.404. Earlier local and hosted evidence remains historical. No fresh test execution, CI run, measured coverage, package advisory audit or PR duration and flake measurements. Timing and reliability gains are hypotheses for the pilot.
+- **Current counts:** 84 findings: 74 closed, 3 open, 3 mobile-blocked, 3 implemented with verification pending and 1 not reproduced.
+
+<a id="r82"></a>
+### R82. Require each mandatory CI suite to execute tests
+
+- **Priority / kind:** P2, verification gap. **Status:** Implemented (verification pending).
+- **Origin and scope:** 2026-12-07, test modernization, `8575cbf`.
+- **Evidence / consequence:** `azure-pipelines.yml:78–85,114–144,163–171` invokes filtered VSTest runs and publishes results using one TRX glob, conditional on diagnostics. A successful command and a TRX from another suite can leave a missing or empty mandatory suite undetected by that publication step. No hosted occurrence was verified.
+- **Action:** Apply VSTest's `TreatNoTestsAsError` to mandatory Linux runs. Verify executed counts from each expected TRX to catch an all-skipped suite, independently of diagnostic publication. A missing-results publication check can complement the per-suite guard. Small change using the current runner. [VSTest run settings](https://learn.microsoft.com/en-us/visualstudio/test/configure-unit-tests-by-using-a-dot-runsettings-file), [Azure test publication options](https://learn.microsoft.com/en-us/azure/devops/pipelines/tasks/reference/publish-test-results-v2).
+- **Acceptance:** A deliberately unmatched filter, missing suite TRX and all-skipped fixture each fail validation clearly, including when diagnostic publication is disabled. A normal run with successful tests and legitimate optional skips passes.
+- **Implementation and verification (2026-12-07, working tree):** The Linux unit, TaskBoard, public-demo, driver-contract and nightly browser steps call `scripts/unix/run_ci_suite.sh`. The wrapper enables VSTest's empty-filter guard, writes results to a fresh per-invocation directory and requires a positive TRX execution count after a successful runner exit. Azure publishes from the Linux result tree. Bash syntax, parsed YAML wiring and a local shell harness passed. The harness accepted an existing TRX with 253 executed and 2 skipped, rejected missing, malformed and all-skipped results, and preserved simulated unmatched-filter and runner failure statuses. Native VSTest and hosted Azure execution remain pending.
+
+<a id="r83"></a>
+### R83. Use controlled suites for PR validation and run public demos separately
+
+- **Priority / kind:** P3, reliability recommendation and bounded CI pilot. **Status:** Implemented (verification pending).
+- **Origin and scope:** 2026-12-07, test modernization, `8575cbf`.
+- **Evidence / consequence:** `azure-pipelines.yml:78–85,114–161` already runs unit, TaskBoard and driver contracts, but the Linux PR job also runs public demos from `Tests/testsettings.json:10–13`. Demo availability, shared state or upstream changes can block validation. The current schedule at `azure-pipelines.yml:44–51` can skip unchanged revisions, although public services can change independently. Frequency and cost are unmeasured.
+- **Action:** Pilot a required unit, TaskBoard and driver-contract check, with public SauceDemo, TodoMVC and Restful Booker in a separately reported job on main or a dedicated web/API schedule. Keep the existing PR check for comparison during the pilot. Use a dedicated schedule that runs on unchanged revisions if the goal is to detect upstream drift. Preserve public scenario filters and reports. Requires agreement on required check names and the pilot's execution budget. [Playwright guidance on third-party dependencies](https://playwright.dev/docs/best-practices#avoid-testing-third-party-dependencies), [Azure scheduling behavior](https://learn.microsoft.com/en-us/azure/devops/pipelines/process/scheduled-triggers?view=azure-devops#batch-considerations-for-scheduled-triggers).
+- **Acceptance:** With the three demo hosts deliberately unavailable after tooling setup, required controlled suites still execute and pass while the external failure is visible in its own job. Compare PR duration, failure causes and coverage of required behaviors during the pilot. Keep the current gate if material regression checks would move out of required validation before controlled equivalents exist.
+- **Implementation and verification (2026-12-07, working tree):** `ControlledTests` runs unit, TaskBoard and driver contract suites alongside the independent `Tests` public-demo job. The public job retains its YAML job identity, filters, nightly matrix and public Allure artifacts. TaskBoard publishes its own raw Allure and logs. The jobs have separate checkouts, and the public job builds only its test project and references. Parsed YAML and a stubbed runner verified that the public failure exit is preserved and controlled steps still succeed. A hosted run must verify GitHub check names, behavior with the demo hosts unavailable, duration and artifact publication. Existing branch protection and scheduled triggers stay in place for the pilot.
+
+<a id="r84"></a>
+### R84. Include shared browser driver contracts in coverage evidence
+
+- **Priority / kind:** P3, evidence improvement. **Status:** Implemented (verification pending).
+- **Origin and scope:** 2026-12-07, test modernization, `8575cbf`. Carries forward the coverage recommendation under the November modernization roadmap.
+- **Evidence / consequence:** `azure-pipelines.yml:114–142,173–177` collects coverage from selected unit/app invocations and publishes Cobertura files. The separate contract invocation at line 142 has no collector flag, and `Tests/Contract/Tests.Contract.csproj:12–19` lacks the collector reference. The published coverage therefore omits lines and branches reached only from those contract runs.
+- **Action:** Pilot the centrally pinned Coverlet VSTest collector in the contract project on the existing non-PR coverage path. Label coverage with revision, suite, browser/provider and exclusions. Start with scoped reports and record added runtime before deciding whether to merge them into the summary. [Microsoft VSTest and Coverlet guidance](https://learn.microsoft.com/en-us/dotnet/core/tools/dotnet-test-vstest).
+- **Acceptance:** The coverage run executes both driver contracts and emits attributable Cobertura coverage for Playwright and Selenium adapter assemblies at the same revision. Compare test counts and elapsed time to the uninstrumented run. Keep contract execution independent of optional coverage collection if instrumentation proves unstable.
+- **Implementation and verification (2026-12-08, working tree):** The contract project references the centrally pinned Coverlet collector. On non-PR runs, the controlled job records the normal contract result first, then runs a scoped, warning-only coverage rerun using `Tests/Contract/coverage.runsettings`. The `controlled-coverage` artifact carries both contract TRXs, Cobertura output, unit and TaskBoard coverage and revision/browser metadata. The Azure Code Coverage tab shows public-demo coverage during the pilot. The Release build of `ci.slnf` passed with zero warnings or errors, and the restored contract assets include Coverlet 6.0.2. Parsed XML/YAML and a stubbed runner verified instrumentation arguments, separate result directories and detection of missing Cobertura output. Actual coverage for both adapter assemblies, matching test counts, and elapsed-time comparison await a hosted run.
 
 ## Commit-specific six-skill review — 2026-12-04 (SauceDemo and Restful Booker)
 

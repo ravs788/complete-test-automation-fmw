@@ -64,7 +64,7 @@ Each xUnit test instance starts a new `BoardHost` on `127.0.0.1:0`; Kestrel choo
 
 The host clears external ASP.NET configuration sources before setting its explicit loopback endpoint, so `ASPNETCORE_URLS` cannot accidentally expose it. The UI uses same-origin relative fetches and a same-origin content security policy; item titles are inserted as text, not HTML. It is an unauthenticated, ephemeral demonstration target with no production or sensitive-data use intended.
 
-Azure builds the application and existing test project through `ci.slnf` and runs `Category=local` separately before public-demo tests; its existing Linux job selects headless mode and console logging/publishing for this step. Local Allure results are copied before the public-demo run clears the output folder. Public helpers and nightly browser filters exclude `Category=local`, keeping the Chrome/Selenium matrix out of WebKit-only runs. No second CI platform is introduced and mobile work is unchanged.
+Azure builds the application through `ci.slnf` and runs `Category=local` with headless Chrome and console logging/publishing in the `ControlledTests` job. This job also runs the framework unit tests and shared driver contracts. The public-demo job retains its existing check during the pilot. With diagnostics enabled, TaskBoard results appear in `taskboard-allure-results` and `taskboard-test-logs`. Public helpers and nightly browser filters exclude `Category=local`.
 
 ## Limits
 

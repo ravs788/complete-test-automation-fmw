@@ -16,16 +16,17 @@
 #   if it changed)     + Android mobile smoke on hosted macOS
 #   Manual           -> Linux tests + Android mobile smoke + Windows helper verification
 #
-# Web/API and framework tests share one Linux job. A separate hosted macOS job runs
+# Controlled suites and public demos run in independent Linux jobs. A separate hosted macOS job runs
 # Android smoke tests for scheduled/manual builds; a Windows job verifies the batch helper.
 # With one parallel slot these jobs queue.
-# CI builds all projects through ci.slnf; the macOS job builds its own mobile dependency tree.
+# The controlled job builds ci.slnf. The public demo and macOS jobs build their test projects.
 #
-# Tests use xUnit + Allure.Xunit. Every run publishes three artifacts:
+# The public-demo job publishes these artifacts when diagnostics are enabled:
 #   allure-report  : the HTML report (allure-report.html is a single file you can open directly)
 #                    with history/trends carried over from the latest main build's report
 #   allure-results : the raw results (for `allure serve <dir>`)
-#   test-logs      : plain-text run logs of the API + web runs (TestResults/logs, R66)
+#   test-logs      : plain-text run logs of the public API + web runs (TestResults/logs, R66)
+# The controlled job publishes TaskBoard Allure results and logs, plus scoped coverage on non-PR runs.
 # The mobile job publishes mobile-results separately, including TRX, raw Allure results,
 # Appium/emulator/logcat logs. Its first hosted execution must pass before R16 can close.
 # =============================================================================
@@ -88,10 +89,11 @@ stages:
   - stage: BuildAndValidate
     displayName: "PR Validation and Quality Gate"
     jobs:
-      - job: Tests
+      - job: ControlledTests
+        displayName: "Controlled Framework and TaskBoard Tests (Linux)"
+        dependsOn: []
         variables:
           DIAGNOSTIC_ARTIFACTS: ${{ parameters.diagnosticArtifactMode }}
-        displayName: "Playwright UI and API Tests (Linux)"
         pool:
           vmImage: "ubuntu-latest"
         timeoutInMinutes: 30
@@ -111,37 +113,117 @@ stages:
             displayName: "Build CI Projects (Release)"
 
           # Framework unit tests first: they take about a second and fail fast on a broken Core.
-          - script: dotnet test Tests/Unit/Tests.Unit.csproj --configuration $(buildConfiguration) --no-build --logger "trx;LogFileName=unit_results.trx" $(coverageArgs)
+          - script: bash scripts/unix/run_ci_suite.sh unit Tests/Unit/Tests.Unit.csproj --configuration $(buildConfiguration) --no-build $(coverageArgs)
             displayName: "Run Framework Unit Tests"
 
           # R79: the task board starts its own loopback API/UI; every case owns isolated state and port.
           - script: |
-              dotnet test Tests/Tests.csproj --configuration $(buildConfiguration) --no-build --filter "Category=local" --logger "trx;LogFileName=local_results.trx" $(coverageArgs)
+              bash scripts/unix/run_ci_suite.sh local Tests/Tests.csproj --configuration $(buildConfiguration) --no-build --filter "Category=local" $(coverageArgs)
               rc=$?
-              mkdir -p "$(Build.ArtifactStagingDirectory)/allure-results"
-              cp -R "Tests/bin/$(buildConfiguration)/net10.0/allure-results/." "$(Build.ArtifactStagingDirectory)/allure-results/" 2>/dev/null || true
+              out="$(Build.ArtifactStagingDirectory)/allure-results"
+              mkdir -p "$out"
+              cp -R "Tests/bin/$(buildConfiguration)/net10.0/allure-results/." "$out/" 2>/dev/null || true
+              cp allure-categories.json "$out/categories.json"
               exit $rc
-            displayName: "Run Local API + UI Adapter Pilot"
+            displayName: "Run TaskBoard API and UI Tests"
             env:
               HEADLESS: "true"
               PROVIDERS_Logging: "console"
               PROVIDERS_ResultsPublisher: "console"
 
-          # Each dotnet test run clears bin/.../allure-results when its first test starts (the Allure reporter's BeginRun, R39/R75), so
-          # every run copies its results to the staging folder straight away.
+          # Driver contract tests (R42, R46): the same behaviour checks against each UI driver adapter, on a local
+          # data: page (no external site). Separate project without Allure, so they stay out of the app report.
+          - script: bash scripts/unix/run_ci_suite.sh contract Tests/Contract/Tests.Contract.csproj --configuration $(buildConfiguration) --no-build
+            displayName: "Run UI Driver Contract Tests"
+            condition: succeededOrFailed()
+
+          - task: PublishTestResults@2
+            displayName: "Publish Controlled Test Results"
+            condition: and(succeededOrFailed(), ${{ parameters.publishWebDiagnostics }})
+            inputs:
+              testResultsFormat: "VSTest"
+              testResultsFiles: "**/*_results.trx"
+              searchFolder: "$(System.DefaultWorkingDirectory)/TestResults/ci-linux"
+              testRunTitle: "Unit, TaskBoard and Driver Contracts"
+              failTaskOnFailedTests: true
+
+          # Run the required contracts without instrumentation first. Compare the two TRX files in the artifact.
           - script: |
-              dotnet test Tests/Tests.csproj --configuration $(buildConfiguration) --no-build $(testFilterArgs) --logger "trx;LogFileName=playwright_results.trx" $(coverageArgs)
+              set -e
+              bash scripts/unix/run_ci_suite.sh contract_coverage Tests/Contract/Tests.Contract.csproj \
+                --configuration $(buildConfiguration) --no-build --settings Tests/Contract/coverage.runsettings $(coverageArgs)
+              if ! compgen -G 'TestResults/ci-linux/contract_coverage.*/*/coverage.cobertura.xml' > /dev/null; then
+                echo "The contract coverage run produced no Cobertura report." >&2
+                exit 1
+              fi
+            displayName: "Collect Driver Contract Coverage"
+            condition: and(succeeded(), eq(variables.isPullRequest, false))
+            continueOnError: true
+
+          - script: |
+              results="TestResults/ci-linux"
+              mkdir -p "$results"
+              printf '%s\n' "Revision: $BUILD_SOURCEVERSION" "Browser: $BROWSER" \
+                "Suites: unit, local (Category=local), contract (baseline), contract_coverage (instrumented)" \
+                "Driver providers: Playwright and Selenium. Adapter assembly filters: coverage.runsettings" \
+                "Unit and local reports use the existing Coverlet defaults." > "$results/coverage-context.txt"
+              cp Tests/Contract/coverage.runsettings "$results/"
+            displayName: "Record Controlled Coverage Context"
+            condition: and(succeededOrFailed(), eq(variables.isPullRequest, false), ${{ parameters.publishWebDiagnostics }})
+
+          - task: PublishPipelineArtifact@1
+            displayName: "Upload Controlled Coverage Evidence"
+            condition: and(succeededOrFailed(), eq(variables.isPullRequest, false), ${{ parameters.publishWebDiagnostics }})
+            continueOnError: true
+            inputs:
+              targetPath: "$(System.DefaultWorkingDirectory)/TestResults/ci-linux"
+              artifact: "controlled-coverage"
+
+          - task: PublishPipelineArtifact@1
+            displayName: "Upload TaskBoard Allure Results"
+            condition: and(succeededOrFailed(), ${{ parameters.publishWebDiagnostics }})
+            continueOnError: true
+            inputs:
+              targetPath: "$(Build.ArtifactStagingDirectory)/allure-results"
+              artifact: "taskboard-allure-results"
+
+          - task: PublishPipelineArtifact@1
+            displayName: "Upload TaskBoard Run Logs"
+            condition: and(succeededOrFailed(), ${{ parameters.publishWebDiagnostics }})
+            continueOnError: true
+            inputs:
+              targetPath: "$(System.DefaultWorkingDirectory)/TestResults/logs"
+              artifact: "taskboard-test-logs"
+
+      - job: Tests
+        dependsOn: []
+        variables:
+          DIAGNOSTIC_ARTIFACTS: ${{ parameters.diagnosticArtifactMode }}
+        displayName: "Playwright UI and API Tests (Linux)"
+        pool:
+          vmImage: "ubuntu-latest"
+        timeoutInMinutes: 30
+        steps:
+          - checkout: self
+            fetchDepth: 1
+
+          - task: UseDotNet@2
+            displayName: "Setup .NET SDK 10.x"
+            inputs:
+              packageType: "sdk"
+              version: "10.x"
+
+          - script: dotnet build Tests/Tests.csproj --configuration $(buildConfiguration)
+            displayName: "Build Public Demo Tests (Release)"
+
+          # Save Chrome Allure results before nightly browser runs start new sessions.
+          - script: |
+              bash scripts/unix/run_ci_suite.sh playwright Tests/Tests.csproj --configuration $(buildConfiguration) --no-build $(testFilterArgs) $(coverageArgs)
               rc=$?
               mkdir -p "$(Build.ArtifactStagingDirectory)/allure-results"
               cp -R "Tests/bin/$(buildConfiguration)/net10.0/allure-results/." "$(Build.ArtifactStagingDirectory)/allure-results/" 2>/dev/null || true
               exit $rc
             displayName: "Run Playwright UI + API Tests"
-
-          # Driver contract tests (R42, R46): the same behaviour checks against each UI driver adapter, on a local
-          # data: page (no external site). Separate project without Allure, so they stay out of the app report.
-          - script: dotnet test Tests/Contract/Tests.Contract.csproj --configuration $(buildConfiguration) --no-build --logger "trx;LogFileName=contract_results.trx"
-            displayName: "Run UI Driver Contract Tests"
-            condition: succeededOrFailed()
 
           # Nightly only: the web UI tests again on Playwright's own browsers (installed here).
           - script: pwsh Tests/bin/$(buildConfiguration)/net10.0/playwright.ps1 install --with-deps chromium firefox webkit
@@ -152,8 +234,8 @@ stages:
               rc=0
               mkdir -p "$(Build.ArtifactStagingDirectory)/allure-results"
               for b in chromium firefox webkit; do
-                BROWSER=$b dotnet test Tests/Tests.csproj --configuration $(buildConfiguration) --no-build \
-                  --filter "Category!=local&FullyQualifiedName!~Tests.Api." --logger "trx;LogFileName=web_${b}_results.trx" || rc=1
+                BROWSER=$b bash scripts/unix/run_ci_suite.sh "web_$b" Tests/Tests.csproj --configuration $(buildConfiguration) --no-build \
+                  --filter "Category!=local&FullyQualifiedName!~Tests.Api." || rc=1
                 cp -R "Tests/bin/$(buildConfiguration)/net10.0/allure-results/." "$(Build.ArtifactStagingDirectory)/allure-results/" 2>/dev/null || true
               done
               exit $rc
@@ -166,15 +248,15 @@ stages:
             inputs:
               testResultsFormat: "VSTest"
               testResultsFiles: "**/*_results.trx"
-              searchFolder: "$(System.DefaultWorkingDirectory)"
-              testRunTitle: "Unit + Local Pilot + Playwright UI + API"
+              searchFolder: "$(System.DefaultWorkingDirectory)/TestResults/ci-linux"
+              testRunTitle: "Public Demo API and UI"
               failTaskOnFailedTests: true
 
           - task: PublishCodeCoverageResults@2
-            displayName: "Publish Code Coverage"
+            displayName: "Publish Public Demo Coverage"
             condition: and(always(), eq(variables.isPullRequest, false), ${{ parameters.publishWebDiagnostics }})
             inputs:
-              summaryFileLocation: "$(System.DefaultWorkingDirectory)/**/coverage.cobertura.xml"
+              summaryFileLocation: "$(System.DefaultWorkingDirectory)/TestResults/ci-linux/playwright.*/**/coverage.cobertura.xml"
 
           - script: |
               out="$(Build.ArtifactStagingDirectory)/allure-results"

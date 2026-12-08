@@ -216,12 +216,13 @@ Categories are xUnit traits (`[Trait("Category", "smoke")]`), so `dotnet test --
 GitHub (source)  ──push / PR──►  Azure Pipelines (azure-pipelines.yml)  ──status checks──►  GitHub PR
 
 Stage: BuildAndValidate
- ├─ Job Tests (ubuntu; web/API and framework checks)
-      .NET 10 → build ci.slnf (Core + its add-on projects, Domain, Pages, Tests, Tests/Unit, Tests/UI/Mobile; warnings as errors)
-      → dotnet test Tests/Unit (framework unit tests, ~1 s)
-      → dotnet test Tests/Tests.csproj, BROWSER=chrome (preinstalled Chrome, no download)
-          PR           → --filter "FullyQualifiedName!~.SauceDemo.|Category=smoke"
-          main/release → all tests + coverage
+ ├─ Job ControlledTests (ubuntu; framework and TaskBoard checks)
+      .NET 10 → build ci.slnf → framework unit tests, TaskBoard API/UI, shared driver contracts
+      → TRX and TaskBoard artifacts; non-PR coverage in controlled-coverage
+ ├─ Job Tests (ubuntu; public demos)
+      .NET 10 → build Tests/Tests.csproj → public API and UI on preinstalled Chrome
+          PR     → API + TodoMVC (all), SauceDemo smoke
+          non-PR → full public API and UI + coverage
       → nightly (schedule, main): install Playwright browsers → web UI tests on chromium, firefox, webkit
       → TRX (gate) + allure-results artifact
       → latest main allure-report/history + results → Allure CLI → allure-report artifact

@@ -314,7 +314,7 @@ Index names follow `<project>-logs-{date}`: `api-logs-…` (API tests), `ui-web-
 
 Every test run also writes its log lines to a plain-text file, whichever provider is selected (R66). xUnit doesn't capture console output, so without Elasticsearch this file is the only place the lines are kept.
 
-- **Where:** `TestResults/logs/<test project>-<yyyyMMdd-HHmmss>-<process id>.log` at the repo root, one file per run of each test project that logs: `Tests` (API + web) and `Tests.UI.Mobile` (e.g. `Tests-20261203-064727-16559.log`). `Tests/Unit` and `Tests/Contract` create no logger, so they write no file. The run prints the path at the start: `[RunLog] Writing this run's log to …`. The newest 20 logs per project are kept (`KeepLast`). CI publishes the API + web logs as the `test-logs` artifact.
+- **Where:** `TestResults/logs/<test project>-<yyyyMMdd-HHmmss>-<process id>.log` at the repo root, one file per run of each test project that logs: `Tests` (API + web) and `Tests.UI.Mobile` (e.g. `Tests-20261203-064727-16559.log`). `Tests/Unit` and `Tests/Contract` create no logger, so they write no file. The run prints the path at the start: `[RunLog] Writing this run's log to …`. The newest 20 logs per project are kept (`KeepLast`). CI publishes public API and web logs as `test-logs` and TaskBoard logs as `taskboard-test-logs`.
 - **What:** a short header, the provider selection, provider fallbacks (including Elastic switching itself off mid-run), and every logger line: `[Start]` / `[Failed]` (with the error) / `[Finish]` (outcome and duration) for each test, API cleanups and retries. Each line is `<UTC time> <LEVEL> [<category>] <message>`; the category is the logger's index name without `-logs-…` (`api`, `ui-web`, `ui-mobile`) or `framework`. Multi-line messages, such as Playwright's call log, continue indented.
 - **How:** `LoggingServiceFactory.CreateLogger` wraps the selected logger in `FileLoggingService`, a decorator that writes each line to the file and then passes it on unchanged. The file is opened by the first logger, so test discovery (e.g. the IDE listing tests) creates no file; framework lines written before that are held (up to 1,000, then a count of the rest) and written first with their original times. Lines are redacted like the other sinks, flushed straight away (so the file is complete even if the run is killed), and a write failure never fails a test.
 - **Turn it off:** `LOGGING_File__Enabled=false`.
@@ -395,30 +395,25 @@ Code lives on **GitHub**; **Azure DevOps Pipelines** is the only CI/CD. The pipe
 
 | Event | Tests run |
 |-------|-----------|
-| PR into `main` | Unit tests; local adapter matrix; public API + TodoMVC (all), SauceDemo `smoke` on Chrome (`--filter "Category!=local&(FullyQualifiedName!~.SauceDemo.\|Category=smoke)"`) |
-| Push to `main` or `release/*` | Unit tests; local adapter matrix; public examples on Chrome, plus code coverage |
+| PR into `main` | Unit tests, local adapter matrix and driver contracts; public API + TodoMVC (all), SauceDemo `smoke` on Chrome (`--filter "Category!=local&(FullyQualifiedName!~.SauceDemo.\|Category=smoke)"`) |
+| Push to `main` or `release/*` | Unit tests, local adapter matrix and driver contracts; public examples on Chrome, plus code coverage |
 | Nightly, 02:00 UTC (`main`, only if it changed) | As a push to `main`, plus web UI on **Chromium, Firefox and WebKit**, and Android mobile smoke on macOS, plus Windows helper verification |
-| Manual run | Linux unit/local/public web/API tests, Android mobile smoke on macOS, and Windows helper verification |
+| Manual run | Both Linux jobs with coverage, Android mobile smoke on macOS, and Windows helper verification |
 
 ### Jobs (`azure-pipelines.yml`)
 
-The **Linux job** (`Tests`, `ubuntu-latest`) runs:
+Both Linux jobs use `ubuntu-latest`, the .NET 10 SDK and preinstalled Chrome. Each has its own checkout and reports test failures independently. With one parallel slot, the jobs queue.
 
-1. Shallow checkout, .NET 10 SDK
-2. Build `ci.slnf` (Release): `Core`, `Pages`, `Tests`, `Tests/Unit` and `Tests/UI/Mobile` (compile check only), with warnings as errors.
-3. `dotnet test Tests/Unit/Tests.Unit.csproj`: framework unit tests, followed by `dotnet test Tests/Tests.csproj --filter "Category=local"` for the loopback API/UI matrix. Its Allure output is copied before the public run.
-4. `dotnet test Tests/Tests.csproj --filter "Category!=local"` (combined with the PR selection when applicable) with `BROWSER=chrome`, so Playwright drives the Google Chrome already on the hosted image and nothing is downloaded.
-5. Nightly only: install Playwright's browsers and run the web UI tests once per browser (Chromium, Firefox, WebKit).
-6. Publish TRX test results (failures fail the build) and coverage (`main`/`release/*` only).
-7. Allure: publish the raw `allure-results`, then build the **`allure-report`** artifact with the Allure CLI (version pinned in `allureVersion`). The report includes trends: the `history/` of the latest `main` build's report is fed into each new one (PRs and branches compare against `main`). Download the artifact and open **`allure-report.html`** (a single self-contained file), or serve the folder.
+- **`ControlledTests`** builds `ci.slnf` and runs framework unit tests, the TaskBoard loopback API/UI matrix (`Category=local`), and both browser driver contracts. With diagnostics enabled, it publishes TRX plus the `taskboard-allure-results` and `taskboard-test-logs` artifacts. On non-PR runs, the `controlled-coverage` artifact includes unit and TaskBoard Cobertura reports, baseline and instrumented contract TRX files for comparing counts and duration, adapter coverage, and revision/browser metadata. The coverage rerun is optional and the baseline contracts supply the test result.
+- **`Tests`** builds `Tests/Tests.csproj` and runs the public examples, excluding `Category=local` and limiting SauceDemo to smoke on PRs. Scheduled runs also exercise Chromium, Firefox and WebKit. With diagnostics enabled, the job publishes TRX, the non-PR public-demo coverage summary, raw `allure-results` and the HTML `allure-report`. The report uses history from the latest `main` report. Download the artifact and open `allure-report.html`.
 
-Web/API and framework checks share the Linux job to avoid repeating setup. The mobile job needs macOS for Android emulator acceleration. With one parallel slot, the jobs queue rather than run simultaneously.
+During the pilot, the public-demo job retains its existing check identity in YAML and can still fail the overall pipeline. GitHub branch protection controls which checks are required.
 
 The **mobile job** (`MobileSmoke`, `macOS-15`) runs on scheduled and manual builds. It installs Node.js 22.23.2, Appium 2.19.0 and UiAutomator2 4.2.9, creates an Android 14 Google APIs emulator with Chrome, waits for boot/Appium readiness, and runs `Tests/UI/Mobile/Tests.UI.Mobile.csproj --filter "Category=smoke"`. Empty discovery, skipped tests, setup errors, and test failures fail the job. Appium's matching Chromedriver download is enabled only on its loopback-bound server.
 
 The `mobile-results` artifact contains TRX, raw Allure results, tool versions, and emulator/Appium/logcat diagnostics. Cleanup runs when the helper exits, including on failure. This artifact is separate from the Linux Allure HTML report. Pipeline configuration is implemented; R16 remains pending until an actual hosted mobile run passes and publishes its results.
 
-A third job, **WindowsHelperVerification** (`windows-2025`), runs on scheduled/manual builds. It uses a temporary copy of the Windows helper and a controlled executable that returns build exit code 37. It verifies that old binaries cannot lead to a successful test run after build failure. JSON evidence and the helper log are published as `windows-helper-verification`. No developer Windows machine is needed; R25 awaits the first passing hosted Windows run.
+The **WindowsHelperVerification** job (`windows-2025`) runs on scheduled/manual builds. It uses a temporary copy of the Windows helper and a controlled executable that returns build exit code 37. It verifies that old binaries cannot lead to a successful test run after build failure. JSON evidence and the helper log are published as `windows-helper-verification`. No developer Windows machine is needed; R25 awaits the first passing hosted Windows run.
 
 ### Connecting the pipeline (one-time)
 

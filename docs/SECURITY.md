@@ -30,12 +30,12 @@ DIAGNOSTIC_ARTIFACTS=restricted BROWSER=chrome HEADLESS=false \
   dotnet test Tests/Tests.csproj --filter "FullyQualifiedName~Tests.UI.Web."
 ```
 
-Azure manual runs expose two parameters for the Linux web/API job:
+Azure manual runs expose two diagnostic parameters for both Linux jobs:
 
 | Parameter | Default | Sensitive-run choice |
 |---|---|---|
 | `diagnosticArtifactMode` | `standard` | `restricted`: disable automatic web captures and built-in reporter attachments |
-| `publishWebDiagnostics` | `true` | `false`: suppress web TRX/coverage publication, Allure artifact upload/history/generation and the `test-logs` run log artifact |
+| `publishWebDiagnostics` | `true` | `false`: suppress Linux TRX and coverage publication, Allure artifact upload/history/generation, and the public and TaskBoard run-log artifacts |
 
 Normal test execution and its exit code still gate the job when publication is disabled. These parameters do not remove Azure build logs or change server-side access/retention. Configure and verify those controls in Azure for the applicable project, identities and data; this repository cannot attest to their effective settings. For sensitive push/scheduled suites, set appropriate YAML defaults rather than relying on manual-run selection.
 
