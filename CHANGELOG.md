@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-08: Open review items (R87, R90, R92, R94, R98)
+
+- Publish UTC start, end and run times, and set `triggeredBy` from `RESULTS_TRIGGERED_BY`, then `ci:<build reason>` on Azure Pipelines, then `local`, so no person's name is published (not the OS account name, nor the pipeline requester). The Allure Start Time and End Time still show local time (R92).
+- Add `xunit.runner.json` to `Tests`, `Tests/Contract` and `Tests/Unit`: at most 2 test classes in parallel (as on a 2-vCPU hosted agent), and reports of tests still running after 120 s (30 s for unit tests). Override with `-- xUnit.MaxParallelThreads=N` (R90).
+- Enable CA1305 and fix what it found. Daily log index names and Restful Booker dates no longer depend on the machine's calendar (a Thai-locale machine would have used year 2569). `LogIndexName.Resolve` replaces the copies in the console and Elastic loggers (R98).
+- Explain the intermittent Kafka test failure: it happens when the broker's port is published only on `127.0.0.1`, because `localhost` resolves to `::1` first. GETTING_STARTED documents the binding (R94).
+- Measured Elastic logging against console logging; there's no measurable difference with the local stack, so logging stays synchronous (R87).
+
 ## 2026-12-08: Kibana test-results dashboard
 
 - `docker compose up -d` now also imports a **Test automation results** dashboard into the local Kibana: tests run, failures (with reasons), results by status, suite and browser and over time, the slowest tests, and log lines by level. The saved objects are in `docker/kibana/test-results-dashboard.ndjson`, imported by a one-shot `kibana-setup` container that reuses the Kibana image.

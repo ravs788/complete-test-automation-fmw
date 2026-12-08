@@ -75,6 +75,7 @@ Every external library belongs behind a framework contract, in its own adapter p
 - Run `dotnet format TestAutomationPlatform.slnx` before committing. The build reports style problems as warnings locally, and CI treats every warning as an error (`Directory.Build.props`). Set `CI=true` to build exactly like CI.
 - The .NET SDK is pinned in `global.json` (R88): CI installs the pinned SDK (`useGlobalJson`), and local builds use it or a later 10.0.4xx patch. Move the pin deliberately, in its own PR, and fix any new analyzer warnings there.
 - One type per file; the file name matches the type.
+- Format and parse values that software reads (index names, API dates, published or logged numbers and times) with `CultureInfo.InvariantCulture`; use the current culture only for text meant for people. CA1305 reports a missing culture as a warning, so CI fails on it (R98).
 - Test methods are named `Subject_Should_Outcome[_When_Condition]` in PascalCase segments, e.g. `Cart_Should_ContainProduct_When_ProductAdded`, `Ping_Should_Return201`. Renaming a test resets its Allure history, so choose the name carefully up front.
 - Keep classes small and single-purpose (SOLID, Page Object Model).
 - Run the relevant tests locally before opening a PR (`dotnet test Tests/Tests.csproj` or `scripts/*/run_*`).

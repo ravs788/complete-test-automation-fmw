@@ -125,6 +125,47 @@ public class TestRunnerTests
         Assert.Matches(@"Duration\(s\): \d+\.\d{3}$", finish);
     }
 
+    [Fact]
+    public void CreateResult_Should_PublishUtcTimes_When_GivenLocalTimes()
+    {
+        // Arrange: local times, as a caller on a machine outside UTC might pass.
+        var start = new DateTime(2026, 12, 8, 19, 30, 0, DateTimeKind.Local);
+        var end = start.AddSeconds(2);
+
+        // Act
+        var result = TestRunner.CreateResult(Info(new RecordingLogger()), "Passed", "", start, end, "2.000", _ => null);
+
+        // Assert: every published time is UTC (R92).
+        Assert.Equal(DateTimeKind.Utc, result.StartTime!.Value.Kind);
+        Assert.Equal(start.ToUniversalTime(), result.StartTime);
+        Assert.Equal(end.ToUniversalTime(), result.EndTime);
+        Assert.EndsWith("Z", result.RunTime);
+    }
+
+    [Theory]
+    [InlineData("nightly", "True", "PullRequest", "nightly")]
+    [InlineData(null, "True", "PullRequest", "ci:PullRequest")]
+    [InlineData(null, "True", null, "ci")]
+    [InlineData("  ", null, null, "local")]
+    [InlineData(null, null, "Manual", "local")]
+    public void ResolveTriggeredBy_Should_PreferConfiguredThenCiReasonThenLocal(string? configured, string? tfBuild, string? reason, string expected)
+    {
+        // Arrange: a pipeline also sets the requester's name, which must never be published.
+        var environment = new Dictionary<string, string?>
+        {
+            ["RESULTS_TRIGGERED_BY"] = configured,
+            ["TF_BUILD"] = tfBuild,
+            ["BUILD_REASON"] = reason,
+            ["BUILD_REQUESTEDFOR"] = "Jane Doe",
+        };
+
+        // Act
+        var triggeredBy = TestRunner.ResolveTriggeredBy(name => environment.GetValueOrDefault(name));
+
+        // Assert: no person's name, neither the OS account nor the pipeline requester (R92).
+        Assert.Equal(expected, triggeredBy);
+    }
+
     /// <summary>Ignores every line except the failure-hook error line, on which it throws.</summary>
     private sealed class HookLogThrowingLogger : ILoggingService
     {

@@ -229,6 +229,8 @@ This builds the report in a temporary folder and opens it in your browser. The r
 
 ## 7  Troubleshooting
 
+**Tests run two at a time / a test is reported as long-running.** Each test project's `xunit.runner.json` runs at most 2 test classes in parallel (the same as a 2-vCPU hosted CI agent), so results don't depend on how many cores a machine has (R90). To use more threads locally, add `-- xUnit.MaxParallelThreads=4` to `dotnet test` (`0` uses one thread per core). A test still running after 120 s (30 s in `Tests/Unit`) is reported as `[Long Running Test]`; `dotnet test` shows this at `--logger "console;verbosity=normal"`.
+
 **"Executable doesn't exist" / browser not found.** Playwright's browsers aren't installed for this Playwright version. Run the `playwright.ps1 install` command for your OS, or use `BROWSER=chrome`.
 
 **Firefox won't start on macOS ("Could not find profile folder").** Run `pwsh Tests/bin/Debug/net10.0/playwright.ps1 install --force firefox`, or use another browser.
@@ -269,6 +271,8 @@ docker run -d --name kafka -p 9092:9092 apache/kafka:3.8.0
 RABBITMQ_URI=amqp://guest:guest@localhost:5672/ KAFKA_BOOTSTRAP=localhost:9092 \
   dotnet test Tests/Unit/Tests.Unit.csproj --filter "Category=integration"
 ```
+
+Publish Kafka's port as shown (`-p 9092:9092`). The broker tells clients to connect to `localhost:9092`, and `localhost` resolves to `::1` first on macOS, so publishing only on `127.0.0.1` (`-p 127.0.0.1:9092:9092`) makes some connections fail and the Kafka test fail intermittently with "Local: Broker transport failure" (R94). If the RabbitMQ container stops with an `.erlang.cookie` permission error, add `--user rabbitmq`.
 
 **Where are the logs of my run?** In `TestResults/logs/` at the repo root: one file per run of `Tests` (API + web) or `Tests.UI.Mobile`, with every `[Start]` / `[Failed]` / `[Finish]` line (see [Run log file](REFERENCE.md#run-log-file)). The path is printed at the start of the run.
 

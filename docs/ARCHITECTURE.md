@@ -181,7 +181,7 @@ Per test      UiTestBase.InitializeAsync, as report step "Setup: open browser se
 Class end     BrowserFixture.DisposeAsync → driver.DisposeAsync() (closes the browser)
 ```
 
-Each test gets fresh cookies and storage while the browser is launched once per class. Test classes run in parallel (xUnit's default).
+Each test gets fresh cookies and storage while the browser is launched once per class. Test classes run in parallel, at most 2 at a time, as set in each test project's `xunit.runner.json` (R90).
 
 The SauceDemo checkout pilot uses `Tests.Workflows.SauceDemo.CheckoutFacade` for cart preparation and checkout operations. Tests retain the returned pages and assert cart contents, intermediate screens and completion explicitly. The facade owns no session and applies no retries or failure handling; the existing page objects retain UI mechanics and report steps.
 

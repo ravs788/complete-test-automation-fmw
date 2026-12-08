@@ -39,4 +39,9 @@
     <ProjectReference Include="..\..\Core\Mobile\Core.Mobile.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Explicit parallelism and long-running test reports (R90). -->
+    <Content Include="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

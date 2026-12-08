@@ -39,18 +39,7 @@ public class ConsoleLoggingService : ILoggingService
         }
     }
 
-    private string ResolveIndexName()
-    {
-        try
-        {
-            var formatted = string.Format(_indexFormat, DateTime.UtcNow);
-            return formatted.ToLowerInvariant();
-        }
-        catch (FormatException)
-        {
-            return _indexFormat.ToLowerInvariant();
-        }
-    }
+    private string ResolveIndexName() => LogIndexName.Resolve(_indexFormat, DateTime.UtcNow);
 
     public void Shutdown()
     {
