@@ -1,3 +1,4 @@
+using System.Globalization;
 using Core.Logging;
 using Core.Logging.Files;
 using Core.Security;
@@ -87,6 +88,28 @@ public sealed class RunLogFileTests : IDisposable
 
         // Assert
         Assert.Equal("2026-12-03T06:44:02.717Z INFO  [framework] [Providers] Logging=console", lines.Single());
+    }
+
+    [Fact]
+    public void RunLogFile_Should_WriteGregorianUtcTimes_When_TheCultureUsesAnotherCalendar()
+    {
+        // Arrange: th-TH formats dates in the Thai Buddhist calendar (2026 is 2569).
+        var file = new RunLogFile(Path.Combine(_directory, "run.log"));
+        var at = new DateTime(2026, 12, 3, 6, 44, 2, 717, DateTimeKind.Utc);
+        var original = CultureInfo.CurrentCulture;
+        CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("th-TH");
+        try
+        {
+            // Act
+            file.Write("INFO", "framework", "message", at: at);
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = original;
+        }
+
+        // Assert: the timestamp is the same whatever the culture (R96).
+        Assert.StartsWith("2026-12-03T06:44:02.717Z ", ReadLines(file).Single());
     }
 
     [Fact]

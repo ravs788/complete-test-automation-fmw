@@ -272,7 +272,7 @@ RABBITMQ_URI=amqp://guest:guest@localhost:5672/ KAFKA_BOOTSTRAP=localhost:9092 \
 
 **Where are the logs of my run?** In `TestResults/logs/` at the repo root: one file per run of `Tests` (API + web) or `Tests.UI.Mobile`, with every `[Start]` / `[Failed]` / `[Finish]` line (see [Run log file](REFERENCE.md#run-log-file)). The path is printed at the start of the run.
 
-**"Elasticsearch connection refused".** No action needed: logging falls back to the console, and the run log file keeps every line. To log to a cluster, run `docker compose up -d` (Elasticsearch on `localhost:9200`, Kibana on `localhost:5601`, no password). For another cluster, set `ELASTIC_URL`, plus `ELASTIC_USERNAME` / `ELASTIC_PASSWORD` if it needs them. Don't put credentials in `logging-config.json`.
+**"Elasticsearch connection refused".** No action needed: logging falls back to the console, and the run log file keeps every line. To log to a cluster, run `docker compose up -d` (Elasticsearch on `localhost:9200`, Kibana on `localhost:5601`, no password); Kibana then has a **Test automation results** dashboard and **Test results** / **Test logs** data views for Discover (see [Kibana dashboard](REFERENCE.md#kibana-dashboard)). For another cluster, set `ELASTIC_URL`, plus `ELASTIC_USERNAME` / `ELASTIC_PASSWORD` if it needs them. Don't put credentials in `logging-config.json`.
 
 ---
 
