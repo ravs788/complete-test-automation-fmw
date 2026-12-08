@@ -19,7 +19,7 @@ Findings from the 2026-11-18 security review (R61–R65), the owner-requested fa
 <details open>
 <summary>Show or hide this section</summary>
 
-2 items: the remaining package updates (R89, being done in follow-up PRs) and the optional script consolidation (R93).
+2 items: the remaining package updates (R89: Selenium past 4.43 with Appium 9, the Elastic client and coverlet) and the optional script consolidation (R93).
 
 | ID | Priority | Status | Closed in | Item | Area |
 |---|---|---|---|---|---|
@@ -53,12 +53,13 @@ Findings from the 2026-11-18 security review (R61–R65), the owner-requested fa
 ## Closed review items
 
 <details>
-<summary>Show the 86 closed items</summary>
+<summary>Show the 87 closed items</summary>
 
-86 closed items. Closure dates and verification history are preserved below.
+87 closed items. Closure dates and verification history are preserved below.
 
 | ID | Priority | Status | Closed in | Item | Area |
 |---|---|---|---|---|---|
+| R99 | P2 | Closed | 2026-12-08 · PR #55 | [Chrome's password prompts block SauceDemo tests on the Selenium driver](#r99) | UI / Selenium |
 | R98 | P4 | Closed | 2026-12-08 · PR #54 | [Culture-sensitive formatting isn't checked by an analyzer (CA1305)](#r98) | Build / code quality |
 | R97 | P4 | Closed | 2026-12-08 · PR #53 | [API results publish an empty browser value](#r97) | Logging / data |
 | R96 | P4 | Closed | 2026-12-08 · PR #53 | [Published durations use the current culture's decimal separator](#r96) | Logging / data |
@@ -147,6 +148,45 @@ Findings from the 2026-11-18 security review (R61–R65), the owner-requested fa
 | R1 | P1 | Closed | 2026-11-14 · `676a882` | [Elastic password committed in `logging-config.json`](#r1) | Security |
 
 ---
+
+</details>
+
+## Commit-specific six-skill review — 2026-12-08 (Selenium 4.43 and password prompts)
+
+<details open>
+<summary>Scope, outcomes and verification limits</summary>
+
+Scope: the staged changes on `deps/selenium-4.43`, based on `fix/open-review-items` (PR #54). They cover R89's Selenium update (partial: [R89](#r89)), the new [R99](#r99), docs and this ledger. All six reviews apply. Reviewed by this agent, with the security review as a separate sub-task; no independent review is claimed.
+
+| Skill | Outcome and evidence |
+|---|---|
+| Code review | Two important findings, both resolved. (1) The claim that Appium 8 "can load" Selenium 4.43 rested only on a build: verified by running the mobile suite, 11/11, on the emulator. (2) The ledger wasn't updated yet: done here. Six nits, all addressed: the headless branch is now tested; assertions parse the options JSON instead of matching substrings; a comment warns that Chromium keeps only the last `--disable-features`; Edge verified (22/22); Firefox now gets `signon.rememberSignons` and breach alerts off; CHANGELOG and GETTING_STARTED counts and scope agree. |
+| Test review | `SeleniumBrowserOptionsTests` checks Chrome and Edge, each headed and headless, plus Firefox headed and headless. It asserts the parsed `prefs` and `args` and that there's exactly one `--disable-features`. The test fails when leak detection is removed (mutant). The browser-launch `switch` itself isn't unit-tested; it's covered by headed runs. No findings. |
+| Coverage review | `dotnet test Tests/Unit/Tests.Unit.csproj --collect "XPlat Code Coverage"`: the new `Chromium` and `Firefox` helpers are fully covered. Not covered by unit tests: `SeleniumUiDriver.Start`'s browser cases and `NewSessionAsync`, which launch real browsers; these ran in the headed Chrome, Edge and Firefox runs and in the driver contracts. |
+| Documentation review | Updated CHANGELOG, GETTING_STARTED (Selenium paragraph: R99 cause and the Firefox "Profile Missing" note; the earlier "cart link ignored native clicks" note now points to the dialog), REFERENCE (why Selenium is pinned), PLUGIN_ARCHITECTURE (inventory), and the `Directory.Packages.props` comment. No findings remain. |
+| Test modernization | Checked 2026-12-08: NuGet lists Selenium.WebDriver up to 4.54.0, and the assembly rename at 4.44 was confirmed from the package contents. Moving past 4.43 depends on Appium.WebDriver 9.x (mobile, deferred), recorded in R89. No new item. |
+| Security review | No vulnerabilities above the confidence threshold (each candidate scored 1–2 out of 10). Turning off the password manager and leak detection affects only throwaway automation browsers with temporary profiles, and also stops test credential hashes from being sent to breach services. No certificate, sandbox or remote-debugging flags were added. `InternalsVisibleTo` exposes only two option builders to `Tests.Unit`. `dotnet list package --vulnerable --include-transitive` reports nothing for 4.43.0. Not checked: real-browser behaviour, which was covered by the headed runs instead. |
+
+**Verification (2026-12-08, macOS, SDK 10.0.400):**
+- `CI=true dotnet build`: 0 warnings. `dotnet format --verify-no-changes`: passed. Unit tests: 327/327 with live brokers.
+- Headed driver contracts: 44/44. Headed `Tests`: 45/45.
+- `PROVIDERS_Ui=selenium` web tests (`Tests.UI.Web`, 22): Chrome 22/22 (12 SauceDemo failures before R99), Edge 22/22.
+- Firefox through Selenium: the local Firefox 150.0.2 has a staged update to 160.0 and exits at startup with "Profile Missing". This is an environment problem: it happens without this change too, and launching Firefox directly fails the same way. Playwright's Firefox (reinstalled, v1572) passes the local Playwright cases.
+- Mobile suite: 11/11 on the Android 14 emulator.
+
+**Limits:** Firefox through Selenium couldn't be verified on this machine. No hosted run yet.
+
+**Counts after this change:** **99 findings: 87 closed, 2 open, 3 mobile-blocked, 7 implemented with verification pending.**
+
+<a id="r99"></a>
+### R99. Chrome's password prompts block SauceDemo tests on the Selenium driver
+
+- **Priority / kind / status:** P2, confirmed defect (pre-existing), Closed.
+- **Origin and scope:** 2026-12-08, found while verifying the R89 Selenium update on `deps/selenium-4.43`. The owner reported the "Change your password" pop-up at the same time.
+- **Evidence:** with `PROVIDERS_Ui=selenium`, 12 of the 22 web tests (all SauceDemo) failed headed on Chrome with Selenium 4.35.0 and with 4.43.0 alike, for example "Expected [data-test=\"title\"] to have text \"Your Cart\" within 5 s; got text \"Products\"" and "Could not fill [data-test=\"firstName\"] within 30 s". Selenium starts the installed Chrome with its password manager on. After the login with SauceDemo's published password, Chrome shows "Change your password" (the password is in breach lists), and the dialog covers the page. Playwright isn't affected because it uses a clean automation profile.
+- **Fix:** `SeleniumUiDriver.Chromium` (Chrome and Edge) sets `credentials_enable_service`, `profile.password_manager_enabled` and `profile.password_manager_leak_detection` to false and adds `--disable-features=PasswordLeakDetection`. `SeleniumUiDriver.Firefox` sets `signon.rememberSignons` and `signon.management.page.breach-alerts.enabled` to false.
+- **Verification:** Chrome 22/22 and Edge 22/22 headed on Selenium; `SeleniumBrowserOptionsTests` (6 cases) fails against the mutant. Firefox not verified locally (see the review above).
+- **Closed in:** 2026-12-08 · PR #55.
 
 </details>
 
@@ -383,6 +423,7 @@ Scope: the exact staged changes on `fix/solution-review-quick-wins`, based on `e
 - **Action:** Update in small groups, one PR each: (1) Playwright, Polly, RabbitMQ and the Test SDK (patch/minor); (2) Selenium 4.54 with the driver contract suite; (3) Elastic client to 8.19.x against the docker-compose Elasticsearch 8 server; (4) coverlet 10.x, comparing Cobertura output with the current numbers. Appium waits for mobile work to resume. Optionally add Dependabot for NuGet on GitHub so drift is visible (owner decision; it opens PRs).
 - **Acceptance:** each group passes the CI-mode build, unit, contract and TaskBoard suites; Selenium passes both driver contracts; coverlet produces comparable coverage for the same tests.
 - **Progress — 2026-12-08, group 1 done on `fix/solution-review-quick-wins`:** Microsoft.Playwright 1.64.1 → 1.65.2, Polly.Core 8.8.1 → 8.9.1, RabbitMQ.Client 7.2.2 → 7.3.0, Microsoft.NET.Test.Sdk 18.9.0 → 18.12.0 (inventory in `docs/PLUGIN_ARCHITECTURE.md` updated). Release notes checked: Playwright 1.65's breaking changes (inert-element waits, RFC 6265 cookie matching, proxy credentials, accessible names, `ParamsString` appending) don't touch this code's APIs; RabbitMQ.Client 7.3.0 fixes GHSA-7xr9-fg47-hh5x, GHSA-5wrf-cc49-8x6j, GHSA-qqh4-4hmj-6ph2 and GHSA-qhmm-xgrg-q669 and ends 7.2.x support, and its upgrade actions (TLS name checks, `IChannel` implementers, consumer-tag reuse) don't apply here. Polly 8.9.1 and Test SDK 18.12.0 notes weren't retrieved; they're covered only by the runs. Verified locally: CI-mode build 0 warnings; unit 307 passed with live RabbitMQ 3.13.7 and Kafka 3.8.0 (see R94 for one intermittent Kafka failure); headed contracts 44/44 on Playwright 1.65.2 (Chromium 1255 installed) and Selenium; headed `Tests` on Chrome 45/45 (35 public demo, 10 TaskBoard). Mobile builds but wasn't run (deferred). `dotnet list package --vulnerable --include-transitive`: none. Groups 2–4 (Selenium, Elastic client, coverlet) and Appium remain, so the item stays open.
+- **Progress — 2026-12-08, group 2 on `deps/selenium-4.43` (PR #55):** Selenium.WebDriver 4.35.0 → **4.43.0**, not 4.54.0. Selenium 4.44 renamed its assembly from `WebDriver.dll` to `Selenium.WebDriver.dll` (checked in each package's `lib/net8.0`), and Appium.WebDriver 8.0.0, compiled against `WebDriver, Version=4.0.0.0`, then fails to build `Core.Mobile` (CS0012, plus CS1061 for `SessionId`). 4.43.0 is the newest release Appium 8 can load. Moving further needs Appium 9.x, which waits for the mobile work. Verified on 4.43.0: CI-mode build 0 warnings (mobile included); no vulnerable packages; headed driver contracts 44/44; headed `Tests` 45/45; the 22 web tests on Selenium pass with Chrome and Edge (after [R99](#r99)); **mobile suite 11/11 on the local Android 14 emulator** with Appium, so Appium 8 works with Selenium 4.43 at runtime, not only at build time. Remaining: group 2's rest (with Appium 9), groups 3 (Elastic client) and 4 (coverlet).
 - **Note — 2026-12-08, test-modernization review of `feat/kibana-dashboard`:** `docker-compose.yml` pins Elasticsearch and Kibana 8.15.3 while Kibana 9.5.x is published. Move the stack with group 3 (the Elastic client), within 8.x first (8.19), and re-export `docker/kibana/test-results-dashboard.ndjson` from the upgraded Kibana, because saved objects import only into the same or a later version.
 
 <a id="r90"></a>
