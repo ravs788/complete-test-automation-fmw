@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-08: Elastic client and local stack 8.19 (R89)
+
+- Update Elastic.Clients.Elasticsearch 8.12.0 → 8.19.28, the newest 8.x client, and move `docker-compose.yml` from Elasticsearch and Kibana 8.15.3 to 8.19.26. Elastic's clients support servers of the same or a later minor version, so the server moves with the client. Existing data and the imported dashboard carry over (`docker compose up -d` upgrades in place) (R89).
+- The 8.19 client gzips request bodies. The unit tests' loopback HTTP server now decodes `gzip`, `deflate` and `br` bodies before tests inspect them, records each request's `Content-Encoding`, and records an explicit marker for encodings it can't decode (R89).
+
 ## 2026-12-08: Selenium 4.43.0 and no Chrome password prompts (R89, R99)
 
 - Update Selenium.WebDriver 4.35.0 → 4.43.0, the newest release Appium.WebDriver 8.0.0 can load (4.44 renamed the assembly). The rest of the Selenium update waits for Appium 9, with the mobile work (R89).

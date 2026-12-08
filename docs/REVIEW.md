@@ -19,7 +19,7 @@ Findings from the 2026-11-18 security review (R61–R65), the owner-requested fa
 <details open>
 <summary>Show or hide this section</summary>
 
-2 items: the remaining package updates (R89: Selenium past 4.43 with Appium 9, the Elastic client and coverlet) and the optional script consolidation (R93).
+2 items: the remaining package updates (R89: Selenium past 4.43 with Appium 9, and coverlet) and the optional script consolidation (R93).
 
 | ID | Priority | Status | Closed in | Item | Area |
 |---|---|---|---|---|---|
@@ -148,6 +148,30 @@ Findings from the 2026-11-18 security review (R61–R65), the owner-requested fa
 | R1 | P1 | Closed | 2026-11-14 · `676a882` | [Elastic password committed in `logging-config.json`](#r1) | Security |
 
 ---
+
+</details>
+
+## Commit-specific six-skill review — 2026-12-08 (Elastic client and stack 8.19)
+
+<details open>
+<summary>Scope, outcomes and verification limits</summary>
+
+Scope: the staged changes on `deps/elastic-client-8.19`, based on `deps/selenium-4.43` (PR #55). They cover R89 group 3 (see [R89](#r89)), the gzip-aware test server, docs and this ledger. All six reviews apply. Reviewed by this agent, with the security review as a separate sub-task; no independent review is claimed.
+
+| Skill | Outcome and evidence |
+|---|---|
+| Code review | Three important findings, all resolved. (1) An 8.19 client against an 8.15.3 server is outside Elastic's supported range (clients support the same or a later server minor): `docker-compose.yml` moved to 8.19.26 and was verified live. (2) The CHANGELOG said client and server matched when they didn't: rewritten. (3) Ledger not updated: done here. Three nits, all addressed: the test server decodes every standard coding and coding lists and marks unsupported ones; the payload test parses JSON and checks the gzip encoding; the server's summary documents decoding, with a new `LoopbackHttpServerTests` (6 cases). REFERENCE also says to use Elasticsearch 8.19 or later for other clusters, because the connectivity check only rejects versions before 8. |
+| Test review | The payload test was silently weakened by the client change: the compressed body made `DoesNotContain` pass vacuously, and only the `REDACTED` assertion caught it. It now fails on an undecoded body and fails against the no-redaction mutant. `LoopbackHttpServerTests` covers `gzip`, `x-gzip`, `deflate`, `br`, `gzip, identity` and an unsupported coding. No findings. |
+| Coverage review | No production code changed; only package and image versions. The test server's new decoding branches are covered by `LoopbackHttpServerTests`. The production Elastic paths ran live against 8.19.26: probe, index, results publishing. |
+| Documentation review | Updated CHANGELOG (client and stack), REFERENCE (supported server versions; the dashboard file imports into later Kibana versions), PLUGIN_ARCHITECTURE inventory and the server's XML summary. The historical 8.15 CHANGELOG entry is left as it was. No findings remain. |
+| Test modernization | Checked 2026-12-08: NuGet lists Elastic.Clients.Elasticsearch 8.19.28 as the newest 8.x (9.x exists; moving to 9 needs an Elasticsearch 9 server and is a separate decision). Elastic's registry has 8.19.26 as the newest 8.19 Elasticsearch and Kibana images. |
+| Security review | No vulnerabilities above the confidence threshold (each candidate scored 1–2 out of 10). TLS, authentication and certificate handling are unchanged in `ElasticClientFactory`. Redaction still runs before serialization, and gzip changes only how the body is encoded, not what it contains. No debug or body-capture options are used. Port bindings and the no-auth local setup are unchanged. `dotnet list package --vulnerable --include-transitive`: none. Elastic security announcements checked 2026-12-08: the 2026 Kibana 8.19 advisories ([ESA-2026-203](https://discuss.elastic.co/t/kibana-8-19-24-9-4-9-9-5-6-security-update-esa-2026-203/391357/1), [ESA-2026-204](https://discuss.elastic.co/t/kibana-8-19-24-9-4-9-9-5-6-security-update-esa-2026-204/391358/1) and earlier) are fixed by 8.19.24, and the stack is now on 8.19.26. The previous 8.15.3 images predate all of these fixes. |
+
+**Verification (2026-12-08, macOS, Docker Desktop):** `CI=true dotnet build`: 0 warnings. `dotnet format --verify-no-changes`: passed. Unit tests: 333/333 with live brokers. Headed driver contracts: 44/44. Live stack 8.19.26: headed `Tests` 44/45 with 45 results and 108 log lines indexed and no console fallback; the one public-API timeout passed on two reruns. Dashboard screenshot on Kibana 8.19.26.
+
+**Limits:** checked on macOS only. Other Elasticsearch clusters older than 8.19 aren't rejected by the probe (documented). No hosted run yet.
+
+**Counts after this change:** **99 findings: 87 closed, 2 open, 3 mobile-blocked, 7 implemented with verification pending.**
 
 </details>
 
@@ -424,6 +448,7 @@ Scope: the exact staged changes on `fix/solution-review-quick-wins`, based on `e
 - **Acceptance:** each group passes the CI-mode build, unit, contract and TaskBoard suites; Selenium passes both driver contracts; coverlet produces comparable coverage for the same tests.
 - **Progress — 2026-12-08, group 1 done on `fix/solution-review-quick-wins`:** Microsoft.Playwright 1.64.1 → 1.65.2, Polly.Core 8.8.1 → 8.9.1, RabbitMQ.Client 7.2.2 → 7.3.0, Microsoft.NET.Test.Sdk 18.9.0 → 18.12.0 (inventory in `docs/PLUGIN_ARCHITECTURE.md` updated). Release notes checked: Playwright 1.65's breaking changes (inert-element waits, RFC 6265 cookie matching, proxy credentials, accessible names, `ParamsString` appending) don't touch this code's APIs; RabbitMQ.Client 7.3.0 fixes GHSA-7xr9-fg47-hh5x, GHSA-5wrf-cc49-8x6j, GHSA-qqh4-4hmj-6ph2 and GHSA-qhmm-xgrg-q669 and ends 7.2.x support, and its upgrade actions (TLS name checks, `IChannel` implementers, consumer-tag reuse) don't apply here. Polly 8.9.1 and Test SDK 18.12.0 notes weren't retrieved; they're covered only by the runs. Verified locally: CI-mode build 0 warnings; unit 307 passed with live RabbitMQ 3.13.7 and Kafka 3.8.0 (see R94 for one intermittent Kafka failure); headed contracts 44/44 on Playwright 1.65.2 (Chromium 1255 installed) and Selenium; headed `Tests` on Chrome 45/45 (35 public demo, 10 TaskBoard). Mobile builds but wasn't run (deferred). `dotnet list package --vulnerable --include-transitive`: none. Groups 2–4 (Selenium, Elastic client, coverlet) and Appium remain, so the item stays open.
 - **Progress — 2026-12-08, group 2 on `deps/selenium-4.43` (PR #55):** Selenium.WebDriver 4.35.0 → **4.43.0**, not 4.54.0. Selenium 4.44 renamed its assembly from `WebDriver.dll` to `Selenium.WebDriver.dll` (checked in each package's `lib/net8.0`), and Appium.WebDriver 8.0.0, compiled against `WebDriver, Version=4.0.0.0`, then fails to build `Core.Mobile` (CS0012, plus CS1061 for `SessionId`). 4.43.0 is the newest release Appium 8 can load. Moving further needs Appium 9.x, which waits for the mobile work. Verified on 4.43.0: CI-mode build 0 warnings (mobile included); no vulnerable packages; headed driver contracts 44/44; headed `Tests` 45/45; the 22 web tests on Selenium pass with Chrome and Edge (after [R99](#r99)); **mobile suite 11/11 on the local Android 14 emulator** with Appium, so Appium 8 works with Selenium 4.43 at runtime, not only at build time. Remaining: group 2's rest (with Appium 9), groups 3 (Elastic client) and 4 (coverlet).
+- **Progress — 2026-12-08, group 3 on `deps/elastic-client-8.19` (PR #56):** Elastic.Clients.Elasticsearch 8.12.0 → 8.19.28 (newest 8.x; transitive Elastic.Transport 2.0.0). The local stack moved with it, Elasticsearch and Kibana 8.15.3 → 8.19.26, because Elastic's clients support servers of the same or a later minor version. `docker compose up -d` upgraded in place: existing indices kept, the dashboard re-imported (11 objects, exit code 0) and rendered on Kibana 8.19.26. The 8.19 client gzips request bodies, which made `ElasticDiagnosticPayloadTests` fail: its loopback server recorded compressed bytes, so its `DoesNotContain("canary")` check had stopped meaning anything. The server now decodes `gzip`/`deflate`/`br` (and coding lists), records the encoding, and writes a marker for unsupported ones; the test parses the body as JSON and checks it arrived gzipped. Removing the publisher's redaction now fails the test (mutant). Verified: CI-mode build 0 warnings; unit 333/333; headed contracts 44/44; headed `Tests` 44/45 against the 8.19 stack (45 results and 108 log lines indexed, no console fallback); the one failure was a public Restful Booker 30 s timeout that passed on two reruns. Remaining for R89: Selenium past 4.43 (with Appium 9) and coverlet (group 4).
 - **Note — 2026-12-08, test-modernization review of `feat/kibana-dashboard`:** `docker-compose.yml` pins Elasticsearch and Kibana 8.15.3 while Kibana 9.5.x is published. Move the stack with group 3 (the Elastic client), within 8.x first (8.19), and re-export `docker/kibana/test-results-dashboard.ndjson` from the upgraded Kibana, because saved objects import only into the same or a later version.
 
 <a id="r90"></a>

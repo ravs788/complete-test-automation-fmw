@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Core.Logging;
 using Core.Logging.Elastic;
 using Tests.Unit.Http;
@@ -24,6 +25,9 @@ public sealed class ElasticDiagnosticPayloadTests
 
         // Assert
         var payload = Assert.Single(server.RequestBodies);
+        using var document = JsonDocument.Parse(payload); // proves the body was decoded, so the checks below mean something
+        Assert.Equal(JsonValueKind.Object, document.RootElement.ValueKind);
+        Assert.Equal("gzip", Assert.Single(server.RequestContentEncodings)); // the client compresses; the server decoded it
         Assert.DoesNotContain("canary", payload);
         Assert.Contains("REDACTED", payload);
         Assert.Contains("items", payload);
