@@ -57,7 +57,7 @@ For the self-hosted API/UI pilot and its separate application layer, see [Local 
 
 | Tool | Needed for | Version |
 |---|---|---|
-| .NET SDK | Everything | 10.0.x (`dotnet --version`) |
+| .NET SDK | Everything | 10.0.400 or a later 10.0.4xx patch, pinned in `global.json` (`dotnet --version`). With only a different feature band installed, older or newer (e.g. 10.0.1xx or an 11.0 SDK), `dotnet` reports that no compatible SDK was found; install a 10.0.4xx SDK alongside it. |
 | PowerShell | Installing Playwright's browsers (`playwright.ps1`) | 7+ (`pwsh --version`) |
 | Java (JRE) | The Allure CLI | 17+ (`java -version`) |
 | Allure CLI | Viewing reports | 2.24+ (`allure --version`) |

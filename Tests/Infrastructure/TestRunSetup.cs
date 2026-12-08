@@ -20,8 +20,9 @@ internal static class TestRunSetup
     internal static void Initialize()
     {
         // Composition root (R40): the adapters this test project references. Which one is used for each contract is
-        // chosen by name in providers.json (e.g. "Logging": "elastic", "Reporting": "allure"). The selected reporter clears the
-        // previous run's results here (R23).
+        // chosen by name in providers.json (e.g. "Logging": "elastic", "Reporting": "allure"). This runs when the assembly loads, also
+        // during test discovery, so nothing here clears results: the reporter begins the run (clearing the previous run's
+        // results, R23) when the first test starts (Framework.BeginRunOnce, R75).
         Framework.Configure(new ElasticLoggingPlugin(), new AllureReportingPlugin(), new PollyResiliencePlugin(), new PlaywrightHttpPlugin(), new PlaywrightUiPlugin(), new SeleniumUiPlugin(),
             new AzureKeyVaultPlugin());
     }

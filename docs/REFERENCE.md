@@ -128,7 +128,7 @@ Code style for `.cs` files comes from `.editorconfig`: file-scoped namespaces th
 
 ## 🧰 Prerequisites
 
-- [.NET SDK 10.x](https://dotnet.microsoft.com/download)
+- [.NET SDK 10.0.4xx](https://dotnet.microsoft.com/download) (pinned in `global.json`: 10.0.400 or a later patch)
 - Browsers for the Playwright tests. Either install Playwright's own builds after the first build:
 
   ```bash
@@ -402,7 +402,7 @@ Code lives on **GitHub**; **Azure DevOps Pipelines** is the only CI/CD. The pipe
 
 ### Jobs (`azure-pipelines.yml`)
 
-Both Linux jobs use `ubuntu-latest`, the .NET 10 SDK and preinstalled Chrome. Each has its own checkout and reports test failures independently. With one parallel slot, the jobs queue.
+Both Linux jobs use `ubuntu-latest`, the .NET SDK pinned in `global.json` (R88) and preinstalled Chrome. Each has its own checkout and reports test failures independently. With one parallel slot, the jobs queue.
 
 - **`ControlledTests`** builds `ci.slnf` and runs framework unit tests, the TaskBoard loopback API/UI matrix (`Category=local`), and both browser driver contracts. With diagnostics enabled, it publishes TRX plus the `taskboard-allure-results` and `taskboard-test-logs` artifacts. On non-PR runs, the `controlled-coverage` artifact includes unit and TaskBoard Cobertura reports, baseline and instrumented contract TRX files for comparing counts and duration, adapter coverage, and revision/browser metadata. The coverage rerun is optional and the baseline contracts supply the test result.
 - **`Tests`** builds `Tests/Tests.csproj` and runs the public examples, excluding `Category=local` and limiting SauceDemo to smoke on PRs. Scheduled runs also exercise Chromium, Firefox and WebKit. With diagnostics enabled, the job publishes TRX, the non-PR public-demo coverage summary, raw `allure-results` and the HTML `allure-report`. The report uses history from the latest `main` report. Download the artifact and open `allure-report.html`.
@@ -430,7 +430,7 @@ The **WindowsHelperVerification** job (`windows-2025`) runs on scheduled/manual 
 xUnit v2 has no teardown hook that knows a test's name or whether it passed. So each base class wraps every test body in `TestRunner.Run`/`RunAsync`, which:
 
 - logs the start, and on failure, the error
-- runs a failure hook (UI: attach a screenshot to Allure) and then rethrows, so the test still fails
+- runs a failure hook (UI: attach a screenshot to Allure) and then rethrows, so the test still fails; if the hook itself fails, a redacted `[Failure hook]` error is logged and the test's own failure is still the one reported (R91)
 - always adds the Allure timing parameters, publishes the `LogMetadata` result, and runs cleanup
 
 A test therefore looks like this:

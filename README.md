@@ -46,7 +46,7 @@ Framework dependencies point toward Core; the sample application remains indepen
 
 ## Quick start
 
-Install the [.NET 10 SDK](https://dotnet.microsoft.com/download). The API-only local pilot needs no browser. The full local pilot needs installed Google Chrome and its matching Selenium driver (Selenium Manager can obtain it); browser provisioning may require network access on the first run.
+Install the [.NET 10 SDK](https://dotnet.microsoft.com/download), 10.0.4xx band (pinned in `global.json`). The API-only local pilot needs no browser. The full local pilot needs installed Google Chrome and its matching Selenium driver (Selenium Manager can obtain it); browser provisioning may require network access on the first run.
 
 ```sh
 # Restore and build the CI solution, including the local target.

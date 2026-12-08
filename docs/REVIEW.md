@@ -19,7 +19,16 @@ Findings from the 2026-11-18 security review (R61–R65), the owner-requested fa
 <details open>
 <summary>Show or hide this section</summary>
 
-No open items. The hosted verification work is listed below.
+6 items: five recommendations from the 2026-12-08 solution review and one intermittent Kafka test failure (R94).
+
+| ID | Priority | Status | Closed in | Item | Area |
+|---|---|---|---|---|---|
+| R87 | P3 | Open | – | [Elastic logging blocks each test on one request per log line](#r87) | Logging / performance |
+| R89 | P3 | Open | – | [Several pinned packages are well behind their current releases](#r89) | Dependencies |
+| R94 | P3 | Open | – | [Kafka listener integration test intermittently fails with "Broker transport failure"](#r94) | Tests / messaging |
+| R90 | P4 | Open | – | [Test parallelism is implicit in the web, contract and unit projects](#r90) | Tests / execution |
+| R92 | P4 | Open | – | [Published results use local time and the OS user name](#r92) | Logging / data |
+| R93 | P4 | Open | – | [Run scripts are duplicated for bash and Windows](#r93) | Scripts / maintainability |
 
 </details>
 
@@ -28,7 +37,7 @@ No open items. The hosted verification work is listed below.
 <details open>
 <summary>Show or hide this section</summary>
 
-10 items: 3 blocked (hosted mobile work deferred), 6 implemented with verification pending and 1 not reproduced.
+10 items: 3 blocked (hosted mobile work deferred) and 7 implemented with verification pending.
 
 | ID | Priority | Status | Closed in | Item | Area |
 |---|---|---|---|---|---|
@@ -38,9 +47,9 @@ No open items. The hosted verification work is listed below.
 | R82 | P2 | Implemented (verification pending) | – | [Require each mandatory CI suite to execute tests](#r82) | CI / test execution |
 | R16 | P3 | Blocked (mobile work deferred) | – | [Mobile suite not in CI](#r16) | CI |
 | R65 | P3 | Implemented (verification pending) | – | [Define an artifact sensitivity and publication policy](#r65) | Security hardening / diagnostics |
-| R68 | P3 | Open (not reproduced) | – | [Messaging unit tests hang when coverage is collected locally](#r68) | Tests / coverage |
 | R83 | P3 | Implemented (verification pending) | – | [Use controlled suites for PR validation and run public demos separately](#r83) | CI / reliability |
 | R84 | P3 | Implemented (verification pending) | – | [Include shared browser driver contracts in coverage evidence](#r84) | CI / coverage |
+| R88 | P3 | Implemented (verification pending) | – | [The .NET SDK isn't pinned, so CI can change compilers under warnings-as-errors](#r88) | Build / reproducibility |
 | R36 | P4 | Implemented (verification pending) | – | [No secret-provider abstraction (e.g. Key Vault) behind SettingsLoader](#r36) | Security / configuration |
 
 </details>
@@ -48,17 +57,19 @@ No open items. The hosted verification work is listed below.
 ## Closed review items
 
 <details>
-<summary>Show the 75 closed items</summary>
+<summary>Show the 78 closed items</summary>
 
-75 closed items. Closure dates and verification history are preserved below.
+78 closed items. Closure dates and verification history are preserved below.
 
 | ID | Priority | Status | Closed in | Item | Area |
 |---|---|---|---|---|---|
-| R85 | P3 | Closed | 2026-12-08 · this commit | [Document both Linux CI jobs and their diagnostics](#r85) | Documentation / CI |
-| R80 | P2 | Closed | 2026-12-04 · this commit | [Selenium resolves root-relative navigation as a file URL](#r80) | UI / adapter contracts |
-| R79 | P3 | Closed | 2026-12-04 · this commit | [Pilot a controlled local API and UI test target](#r79) | Test modernization / reliability |
-| R78 | P3 | Closed | 2026-12-04 · this commit | [Separate README onboarding from detailed reference](#r78) | Documentation / onboarding |
-| R77 | P3 | Closed | 2026-12-04 · this commit | [Complete repository presentation metadata and license attribution](#r77) | Documentation / repository metadata |
+| R91 | P4 | Closed | 2026-12-08 · PR #52 | [A failing failure hook (screenshot, trace) leaves no trace in the logs](#r91) | Diagnostics |
+| R86 | P4 | Closed | 2026-12-08 · PR #52 | [Comments and style left behind by the R75 change](#r86) | Documentation / code style |
+| R85 | P3 | Closed | 2026-12-08 · `86b741b` (PR #51) | [Document both Linux CI jobs and their diagnostics](#r85) | Documentation / CI |
+| R80 | P2 | Closed | 2026-12-04 · `8142185` (PR #49) | [Selenium resolves root-relative navigation as a file URL](#r80) | UI / adapter contracts |
+| R79 | P3 | Closed | 2026-12-04 · `8142185` (PR #49) | [Pilot a controlled local API and UI test target](#r79) | Test modernization / reliability |
+| R78 | P3 | Closed | 2026-12-04 · `8142185` (PR #49) | [Separate README onboarding from detailed reference](#r78) | Documentation / onboarding |
+| R77 | P3 | Closed | 2026-12-04 · `8142185` (PR #49) | [Complete repository presentation metadata and license attribution](#r77) | Documentation / repository metadata |
 | R76 | P4 | Closed | 2026-12-03 · `8441653` | [API cleanup reuses a failed token request](#r76) | Tests / API cleanup |
 | R75 | P2 | Closed | 2026-12-03 · `8441653` | [Test discovery deletes the previous run's Allure results](#r75) | Reporting / Allure |
 | R74 | P4 | Closed | 2026-12-03 · `8441653` | [API cleanup treats an unexpected DELETE status as success](#r74) | Tests / API cleanup |
@@ -66,6 +77,7 @@ No open items. The hosted verification work is listed below.
 | R72 | P3 | Closed | 2026-12-03 · `8441653` | [Allure categories match every test and replace failure triage](#r72) | Reporting / Allure |
 | R71 | P2 | Closed | 2026-12-03 · `8441653` | [Allure historyId changes every run, so per-test history and retries are lost](#r71) | Reporting / Allure |
 | R70 | P3 | Closed | 2026-12-03 · `9e933a6` (PR #46) | [Make run lifetime and service ownership explicit](#r70) | Architecture / composition |
+| R68 | P3 | Closed | 2026-12-08 · no code change; verified locally (2026-12-03) and in Azure build 184 on `ef626d0` | [Messaging unit tests hang when coverage is collected locally](#r68) | Tests / coverage |
 | R69 | P3 | Closed | 2026-12-03 · `9e933a6` (PR #46) | [Retention failures can disable the new run log](#r69) | Logging / reliability |
 | R67 | P4 | Closed | 2026-12-03 · `9e933a6` (PR #46) | [Log lines are formatted and redacted twice (run log file + console)](#r67) | Logging / simplification |
 | R66 | P3 | Closed | 2026-12-03 · fixed in `349766b` (PR #45), verified in Azure run 170 on `1603f09` | [Test-run logs are not kept anywhere (console only)](#r66) | Logging / diagnostics |
@@ -134,6 +146,132 @@ No open items. The hosted verification work is listed below.
 
 </details>
 
+## Commit-specific six-skill review — 2026-12-08 (solution review quick wins)
+
+<details open>
+<summary>Scope, outcomes and verification limits</summary>
+
+Scope: the exact staged changes on `fix/solution-review-quick-wins`, based on `ef626d0`. They implement R86, R88, R91 and the first package group of R89 from the solution review below, and include the ledger records for that review. All six reviews apply because code, project, pipeline and `global.json` files are staged. Reviewed by this agent; no independent review is claimed.
+
+| Skill | Outcome and evidence |
+|---|---|
+| Code review | No correctness bugs. Six nits, all addressed before commit: the SDK-pin docs claimed CI and local always match (reworded: CI installs the pinned SDK, local may use a later 10.0.4xx patch); newer SDK bands are refused too (documented in GETTING_STARTED); the ledger didn't yet show the implemented items, quoted SDK 10.0.404 instead of the installed 10.0.400, and said "warning" where the code logs an error (all corrected); a throwing logger in the new catch could replace the test's exception (now guarded, with a test). |
+| Test review | Two new `TestRunnerTests` cases follow the naming and AAA conventions and use no shared state. Each fails against its mutant (redaction removed; inner `try` removed). `ApiFixture`'s import change is exercised by the API suite. No findings. Limit: the mobile project builds with the new Polly but wasn't run (mobile deferred). |
+| Coverage review | Measured with `dotnet test Tests/Unit/Tests.Unit.csproj -c Release --collect "XPlat Code Coverage"` and live brokers: every changed line in `TestRunner.cs` (53–59) is executed, including the inner catch (2 hits), and the following branch is 2/2. `ApiFixture` (import only), `global.json` and the pipeline aren't measurable. One intermittent, unrelated Kafka failure seen in those runs: [R94](#r94). |
+| Documentation review | Fixed: REFERENCE described the failure hook without the new logging (updated); CHANGELOG had no entry for the 2026-12-08 Linux CI change R82–R85 (added with this change's entry); SDK requirement updated in README, GETTING_STARTED, REFERENCE and CONTRIBUTING; package inventory in PLUGIN_ARCHITECTURE updated; ledger statuses, counts and the SDK version corrected. Historical ledger entries that recorded 10.0.404 on their own dates were left as they were. |
+| Test modernization | Checked 2026-12-08: [Playwright .NET release notes](https://playwright.dev/dotnet/docs/release-notes) (1.65 breaking changes don't touch the APIs used here), [RabbitMQ .NET client v7.3.0](https://github.com/rabbitmq/rabbitmq-dotnet-client/releases/tag/v7.3.0) (four security fixes; 7.2.x end of life; upgrade actions don't apply), [UseDotNet@2](https://learn.microsoft.com/en-us/azure/devops/pipelines/tasks/reference/use-dotnet-v2) (`useGlobalJson`). Polly 8.9.1 and Test SDK 18.12.0 notes couldn't be retrieved; covered by the test runs only. No new modernization items beyond R89's remaining groups. |
+| Security review | No high or medium findings. The new log line is redacted (tested with a bearer token); the pipeline change adds no triggers, secrets or permissions; no vulnerable packages after the update, and RabbitMQ.Client 7.3.0 brings in four advisory fixes. Residual note: if `UseDotNet@2` installs exactly the pinned 10.0.400, CI could lag on SDK patches until the pin moves (tracked in R88's pending check). |
+
+**Verification run on this staged content (2026-12-08, macOS, SDK 10.0.400):** `CI=true dotnet build TestAutomationPlatform.slnx -c Release`: 0 warnings, 0 errors. `dotnet format --verify-no-changes`: passed. Unit tests with live RabbitMQ 3.13.7 and Kafka 3.8.0: 307–308 passed in 6 of 7 runs, and 1 run had the R94 Kafka failure (unrelated; Confluent.Kafka and the listener are unchanged). Headed driver contracts: 44/44. Headed `Tests` on Chrome: 45/45. No leftover test browsers. `dotnet list package --vulnerable --include-transitive`: none.
+
+**History:** the change and its ledger update were squashed into one commit before pushing, so closures name the pull request (PR #52) rather than a commit. **Limits:** no hosted CI run yet (R88 needs one); mobile not run; the RabbitMQ container had to run as the `rabbitmq` user because the image's entrypoint couldn't read its Erlang cookie on this Docker Desktop (4.19), which is an environment issue. Counts after this change: **94 findings: 78 closed, 6 open, 3 mobile-blocked, 7 implemented with verification pending.**
+
+<a id="r94"></a>
+### R94. Kafka listener integration test intermittently fails with "Broker transport failure"
+
+- **Priority / kind / status:** P3, verification gap (intermittent, cause not confirmed), Open.
+- **Origin and scope:** 2026-12-08, coverage review of `fix/solution-review-quick-wins` (based on `ef626d0`); not caused by that change (Confluent.Kafka 2.16.0 and `KafkaListener` are unchanged).
+- **Evidence:** `KafkaListenerIntegrationTests.Listener_Should_ReceiveMessagesProducedAfterItStarted` failed in 2 of 7 local unit runs with `Confluent.Kafka.KafkaException: Local: Broker transport failure`, thrown by `consumer.QueryWatermarkOffsets` in `Core/Messaging/Kafka/KafkaListener.cs:63` during `StartAsync`. Broker: `apache/kafka:3.8.0` in Docker, published on `127.0.0.1:9092`, `KAFKA_BOOTSTRAP=localhost:9092`. Both failures were the first run after an idle gap; the next four runs passed. CI skips the broker tests, so this only affects local and future broker-enabled runs.
+- **Consequence:** a flaky integration test makes real listener regressions harder to see, and if `StartAsync` itself fails on a transient broker error, callers outside tests would see the same exception.
+- **Candidate causes (unconfirmed):** the test's freshly created topic may not have an elected leader when the listener queries its watermarks; or `localhost` resolves to `::1` first while the port is bound only to IPv4 loopback, so the first connection fails.
+- **Action:** Reproduce with `librdkafka` debug logging. If it's topic readiness, wait in the test (with `Poll`) until the topic's metadata shows a leader before starting the listener; if it's address resolution, use `127.0.0.1:9092` in the documented `KAFKA_BOOTSTRAP` example. Only consider a bounded retry inside `StartAsync` if the error is shown to be transient in normal use.
+- **Acceptance:** 20 consecutive local runs of the broker tests, including the first run after the broker has been idle for several minutes, pass.
+
+</details>
+
+## Solution review — 2026-12-08
+
+<details open>
+<summary>Scope, evidence, outcomes and limits</summary>
+
+- **Scope:** owner-requested review of the whole solution with improvement suggestions, on clean `main` at `ef626d0` (after PR #51). This was not a run of the six review skills. It was a targeted inspection of the code every test goes through: `Core/Composition/Framework.cs`, `Core/Testing/*`, `Tests/Infrastructure/*TestBase.cs`, `Tests/Fixtures/*`, `Core/Api/*`, `Core/Logging/LoggingServiceFactory.cs`, `ResultsPublisherFactory.cs` and the Elastic write path, plus `Directory.*.props`, `providers.json`, `azure-pipelines.yml`, `scripts/`, sample web and API tests and the open ledger items. The other ~110 Core files were not read line by line.
+- **Fresh evidence (2026-12-08, local, SDK 10.0.400):** `CI=true dotnet build TestAutomationPlatform.slnx -c Release`: 0 warnings, 0 errors. `dotnet list package --vulnerable --include-transitive`: no vulnerable packages in any of the 18 projects. `dotnet list package --outdated`: see R89. `dotnet test Tests/Unit/Tests.Unit.csproj -c Release --no-build`: 304 passed, 2 skipped (broker tests), 0 failed.
+- **Hosted evidence:** Azure build 184 (push to `main` at `ef626d0`) succeeded: unit 304 passed / 2 skipped with coverage, TaskBoard 10, contracts 44 (plus 44 under coverage), public demos 35. Used to close R68 and recorded as partial evidence on R82–R84 (still pending). Nightly build 177 noted on R32.
+- **Overall:** the solution is in good shape: clean CI-mode build, no known vulnerable packages, layered projects with a provider registry, consistent test structure (`RunAsync`, Builders/Mothers, report steps, cleanup tracking) and an up-to-date ledger. No P1/P2 defects found. New items R86–R93 are one minor confirmed defect (R86) and seven optional recommendations. R89's package updates and R87's logging change need their own verification runs.
+- **Ledger maintenance:** R77–R80 now cite `8142185` (PR #49) and R85 `86b741b` (PR #51) instead of "this commit" (confirmed with `git log -S` on each heading). R68 closed. Counts: **93 findings: 76 closed, 8 open (R86–R93), 3 mobile-blocked, 6 implemented with verification pending.**
+- **Sources checked 2026-12-08:** [Allure.Xunit.v3 on NuGet](https://www.nuget.org/packages/Allure.Xunit.v3/) (3.0.0-preview.1; xUnit v3 on Microsoft Testing Platform only), [Allure xUnit docs](https://allurereport.org/docs/xunit/), [Elastic.Clients.Elasticsearch on NuGet](https://www.nuget.org/packages/Elastic.Clients.Elasticsearch) (8.19.x and 9.x lines), [Elastic .NET client 8.19 docs](https://www.elastic.co/guide/en/elasticsearch/client/net-api/8.19/introduction.html), [Microsoft-hosted agents](https://learn.microsoft.com/en-us/azure/devops/pipelines/agents/hosted?view=azure-devops). The xUnit v3 / Allure decision from 2026-12-07 stands: the v3 integration is still a preview.
+- **Limits:** no performance measurement (R87's cost is inferred from the code), no package-update trial build (R89), and the mobile and messaging add-ons were not reviewed in depth.
+
+<a id="r86"></a>
+### R86. Comments and style left behind by the R75 change
+
+- **Priority / kind / status:** P4, confirmed minor defect (stale comment and style rule). **Status:** Closed, 2026-12-08, PR #52.
+- **Origin and scope:** 2026-12-08, solution review, `ef626d0`.
+- **Evidence and consequence:** `Tests/Infrastructure/TestRunSetup.cs:23–24` and `Tests/UI/Mobile/Infrastructure/TestRunSetup.cs:24–25` still say "The selected reporter clears the previous run's results here (R23)". Since R75 that happens when the first test starts (`Framework.BeginRunOnce`), not in the module initializer, so the comment misleads anyone debugging missing results. `Tests/Fixtures/ApiFixture.cs:12` calls `Core.Composition.Framework.BeginRunOnce()` by its full name, against the "always use `using` imports" rule in `docs/CONTRIBUTING.md`.
+- **Action:** Reword both comments to say the reporter begins the run when the first test starts (R75), and import `Core.Composition` in `ApiFixture`.
+- **Acceptance:** `grep -rn "results here (R23)" Tests` finds nothing, `ApiFixture` has no fully qualified framework call, and the CI-mode build stays warning-free.
+- **Implementation and verification (2026-12-08):** both `TestRunSetup` comments now say the module initializer also runs during discovery and the reporter begins the run when the first test starts (R75); `ApiFixture` imports `Core.Composition`. `grep -rn "results here (R23)" Tests` finds nothing; `CI=true dotnet build TestAutomationPlatform.slnx -c Release`: 0 warnings, 0 errors; `dotnet format --verify-no-changes` passed; the API suite that constructs `ApiFixture` passed (below).
+
+<a id="r87"></a>
+### R87. Elastic logging blocks each test on one request per log line
+
+- **Priority / kind / status:** P3, performance recommendation (cost not measured), Open.
+- **Origin and scope:** 2026-12-08, solution review, `ef626d0`.
+- **Evidence and consequence:** `providers.json` selects `"Logging": "elastic"`. `Core/Logging/Elastic/ElasticLoggingService.cs:94` sends every line with a synchronous `_client.Index(...)`, and `ElasticResultsPublisher.cs:34` does the same for each result. When Elasticsearch is up, each `Logger.Info` inside a test waits for an HTTP round trip on the test's own thread, so logging time adds directly to test time and worsens with a remote or slow cluster. (When Elasticsearch is down, the service falls back to console once, so CI without Elastic is unaffected.)
+- **Action:** Measure first: time the web suite with `PROVIDERS_Logging=console` and with local Elastic. If the difference matters, queue entries in a bounded `Channel` and send them in batches with the Bulk API from a background task, flushed when the run ends. Keep redaction before queueing, the disable-on-first-failure fallback and the run log file unchanged.
+- **Acceptance:** With local Elastic, the suite's duration is within measurement noise of the console run; every line still reaches the index (count check) and the run log; a stopped Elasticsearch still falls back to console once.
+
+<a id="r88"></a>
+### R88. The .NET SDK isn't pinned, so CI can change compilers under warnings-as-errors
+
+- **Priority / kind / status:** P3, reproducibility recommendation. **Status:** Implemented (verification pending), 2026-12-08, on `fix/solution-review-quick-wins`.
+- **Origin and scope:** 2026-12-08, solution review, `ef626d0`.
+- **Evidence and consequence:** There is no `global.json`. Every `UseDotNet@2` step installs `version: "10.x"` (`azure-pipelines.yml:108`, `:214`, `:354`), so CI takes whichever 10.x SDK is newest that day, while the local SDK is 10.0.400 (build 184 installed 10.0.404). `Directory.Build.props` enables `EnforceCodeStyleInBuild` and, on CI, `TreatWarningsAsErrors`. A new SDK feature band can add analyzer or style warnings, failing CI on unchanged code or producing different results locally and in CI.
+- **Action:** Add a `global.json` pinning the SDK (e.g. `10.0.400`, the SDK installed locally, with `"rollForward": "latestPatch"`) and use `useGlobalJson: true` in the `UseDotNet@2` steps. Move the pin deliberately in its own PR.
+- **Acceptance:** `dotnet --version` reports the same feature band locally and in each CI job's log, and the CI-mode build stays warning-free.
+- **Implementation and local verification (2026-12-08):** `global.json` pins `10.0.400` with `rollForward: latestPatch` and `allowPrerelease: false`; the three `UseDotNet@2` steps use `useGlobalJson: true` instead of `version: "10.x"`. Locally `dotnet --version` reports 10.0.400 and the CI-mode build is warning-free. Docs: README, GETTING_STARTED (including the "no compatible SDK" case for other bands), REFERENCE, CONTRIBUTING. **Pending:** a hosted run's "Setup .NET SDK (global.json)" logs showing which 10.0.4xx SDK each job installed. Whether `UseDotNet@2` installs exactly 10.0.400 or rolls to the latest patch isn't documented clearly; if it is exactly 10.0.400, move the pin when new patches ship.
+
+<a id="r89"></a>
+### R89. Several pinned packages are well behind their current releases
+
+- **Priority / kind / status:** P3, dependency maintenance recommendation (no known advisories), Open.
+- **Origin and scope:** 2026-12-08, solution review, `ef626d0`; `dotnet list package --outdated` against nuget.org.
+- **Evidence:** `Directory.Packages.props`: Selenium.WebDriver 4.35.0 → 4.54.0 (line 30; 19 minor releases), coverlet.collector 6.0.2 → 10.1.1 (line 12; major), Elastic.Clients.Elasticsearch 8.12.0 → 8.19.x in the same major (line 60; 9.x also exists), Microsoft.Playwright 1.64.1 → 1.65.2, Polly.Core 8.8.1 → 8.9.1, RabbitMQ.Client 7.2.2 → 7.3.0, Microsoft.NET.Test.Sdk 18.9.0 → 18.12.0, Appium.WebDriver 8.0.0 → 9.1.0 (mobile; deferred). No package has a known vulnerability today.
+- **Consequence:** bug fixes and browser and driver compatibility (Selenium Manager, CDP versions) fall behind, and the larger the gap, the bigger and riskier each eventual upgrade.
+- **Keep as is:** `xunit.runner.visualstudio` 2.8.2 (documented: 3.x/4.x can't load Allure's v2 reporter) and the `Microsoft.Extensions.*` and `Microsoft.Data.Sqlite` 10.x line, which matches the .NET 10 LTS target (11.0 belongs to .NET 11).
+- **Action:** Update in small groups, one PR each: (1) Playwright, Polly, RabbitMQ and the Test SDK (patch/minor); (2) Selenium 4.54 with the driver contract suite; (3) Elastic client to 8.19.x against the docker-compose Elasticsearch 8 server; (4) coverlet 10.x, comparing Cobertura output with the current numbers. Appium waits for mobile work to resume. Optionally add Dependabot for NuGet on GitHub so drift is visible (owner decision; it opens PRs).
+- **Acceptance:** each group passes the CI-mode build, unit, contract and TaskBoard suites; Selenium passes both driver contracts; coverlet produces comparable coverage for the same tests.
+- **Progress — 2026-12-08, group 1 done on `fix/solution-review-quick-wins`:** Microsoft.Playwright 1.64.1 → 1.65.2, Polly.Core 8.8.1 → 8.9.1, RabbitMQ.Client 7.2.2 → 7.3.0, Microsoft.NET.Test.Sdk 18.9.0 → 18.12.0 (inventory in `docs/PLUGIN_ARCHITECTURE.md` updated). Release notes checked: Playwright 1.65's breaking changes (inert-element waits, RFC 6265 cookie matching, proxy credentials, accessible names, `ParamsString` appending) don't touch this code's APIs; RabbitMQ.Client 7.3.0 fixes GHSA-7xr9-fg47-hh5x, GHSA-5wrf-cc49-8x6j, GHSA-qqh4-4hmj-6ph2 and GHSA-qhmm-xgrg-q669 and ends 7.2.x support, and its upgrade actions (TLS name checks, `IChannel` implementers, consumer-tag reuse) don't apply here. Polly 8.9.1 and Test SDK 18.12.0 notes weren't retrieved; they're covered only by the runs. Verified locally: CI-mode build 0 warnings; unit 307 passed with live RabbitMQ 3.13.7 and Kafka 3.8.0 (see R94 for one intermittent Kafka failure); headed contracts 44/44 on Playwright 1.65.2 (Chromium 1255 installed) and Selenium; headed `Tests` on Chrome 45/45 (35 public demo, 10 TaskBoard). Mobile builds but wasn't run (deferred). `dotnet list package --vulnerable --include-transitive`: none. Groups 2–4 (Selenium, Elastic client, coverlet) and Appium remain, so the item stays open.
+
+<a id="r90"></a>
+### R90. Test parallelism is implicit in the web, contract and unit projects
+
+- **Priority / kind / status:** P4, reproducibility recommendation, Open.
+- **Origin and scope:** 2026-12-08, solution review, `ef626d0`.
+- **Evidence and consequence:** Only the mobile project sets parallelism (`[assembly: CollectionBehavior(DisableTestParallelization = true)]`). `Tests`, `Tests/Contract` and `Tests/Unit` have no `xunit.runner.json` or assembly attribute, so xUnit runs test classes in parallel up to the machine's core count. Each web test class launches its own browser (`BrowserFixture`), so a developer's 10-core laptop may run about 10 browsers at once while a 2-core agent runs 2. Timing-sensitive failures can then appear in one place only.
+- **Action:** Add an `xunit.runner.json` per test project with an explicit `maxParallelThreads` (overridable for CI) and `longRunningTestSeconds` so a hanging test is reported. Document the choice in GETTING_STARTED.
+- **Acceptance:** the same thread count is used locally and in CI unless deliberately overridden, and a deliberately slow test is reported as long-running.
+
+<a id="r91"></a>
+### R91. A failing failure hook (screenshot, trace) leaves no trace in the logs
+
+- **Priority / kind / status:** P4, diagnostics recommendation. **Status:** Closed, 2026-12-08, PR #52.
+- **Origin and scope:** 2026-12-08, solution review, `ef626d0`.
+- **Evidence and consequence:** `Core/Testing/TestRunner.cs:53` runs the failure hook in `try { await onFailureAsync(); } catch { }`. Not masking the test's own failure is right, but the swallowed exception isn't logged. When a failed test has no screenshot or trace in the report, nothing says why (browser already closed, attachment policy, driver error).
+- **Action:** Keep the original exception as the test outcome, and log the hook's exception as a redacted error line (`[Failure hook] … failed: …`); `ILoggingService` has no warning level, and cleanup failures are logged the same way. A logger that throws there must not replace the original exception either.
+- **Acceptance:** a unit test with a throwing hook still surfaces the original exception, the log contains one redacted `[Failure hook]` error line, and a logger that throws on that line still leaves the original exception as the outcome.
+- **Implementation and verification (2026-12-08):** `Core/Testing/TestRunner.cs:53–59` logs the redacted hook error inside its own `try`, so neither the hook nor the logger can replace the test's failure. New unit tests `RunAsync_Should_LogRedactedHookError_When_OnFailureThrows` and `RunAsync_Should_KeepTheOriginalError_When_HookAndItsLogLineBothThrow` pass; each fails against its mutant (redaction removed, inner `try` removed). `docs/REFERENCE.md` describes the behaviour.
+
+<a id="r92"></a>
+### R92. Published results use local time and the OS user name
+
+- **Priority / kind / status:** P4, data quality and privacy recommendation, Open.
+- **Origin and scope:** 2026-12-08, solution review, `ef626d0`.
+- **Evidence and consequence:** `Core/Testing/TestRunner.cs:36` and `:59` take `DateTime.Now` for the start and end times sent to the report and the results index, while Elastic log entries use `DateTime.UtcNow`. Runs on a UTC agent and on a developer's machine (IST) therefore record times in different zones, and a DST change can make durations look odd when comparing. `TestRunner.cs:105` publishes `TriggeredBy = Environment.UserName`, which sends the OS account name of whoever ran the tests to a shared index; redaction doesn't remove it because it isn't a secret.
+- **Action:** Use `DateTimeOffset.UtcNow` (or `TimeProvider`) for published times, and convert only for display. Make `TriggeredBy` come from the CI identity (`BUILD_REQUESTEDFOR` or a configured value), or a neutral `local` when none is set.
+- **Acceptance:** published start and end times carry a UTC offset of zero locally and in CI, and a local run doesn't publish the OS user name unless configured to.
+
+<a id="r93"></a>
+### R93. Run scripts are duplicated for bash and Windows
+
+- **Priority / kind / status:** P4, optional maintainability recommendation, Open.
+- **Origin and scope:** 2026-12-08, solution review, `ef626d0`.
+- **Evidence and consequence:** `scripts/unix` and `scripts/windows` hold parallel versions of the same runners (`run_all_tests_gen_report`, `run_api_tests_gen_report`, `run_web_tests_gen_report`, `run_ui_web_all_browsers`, `run_mobile_android_web`, `_run_playwright_tests`). Each change has to be made twice, and the Windows set needs its own CI job (`verify_build_failure.ps1`) to stay honest. Behavior can drift between the two.
+- **Action (optional, larger change):** Write each runner once, either in PowerShell 7 (`pwsh` runs on macOS, Linux and Windows and is already on the hosted images) or as a small `dotnet run` build script, keeping one-line `.sh`/`.bat` wrappers for familiarity. Only worth doing when the scripts next need real changes.
+- **Acceptance:** one implementation per runner, the same outputs (TRX, Allure, logs) on macOS, Linux and Windows, and the Windows verification job still passing.
+
+</details>
+
 ## Commit-specific six-skill review — 2026-12-08 (Linux CI)
 
 Scope: staged R82–R84 pipeline, runner script, test project, runsettings and documentation on `main` against `b5c9846`. All six reviews apply. Current index: 75 closed, 3 blocked, 6 implemented with verification pending and 1 not reproduced.
@@ -189,6 +327,7 @@ Primary sources checked 2026-12-08: [Azure job dependencies](https://learn.micro
 - **Action:** Apply VSTest's `TreatNoTestsAsError` to mandatory Linux runs. Verify executed counts from each expected TRX to catch an all-skipped suite, independently of diagnostic publication. A missing-results publication check can complement the per-suite guard. Small change using the current runner. [VSTest run settings](https://learn.microsoft.com/en-us/visualstudio/test/configure-unit-tests-by-using-a-dot-runsettings-file), [Azure test publication options](https://learn.microsoft.com/en-us/azure/devops/pipelines/tasks/reference/publish-test-results-v2).
 - **Acceptance:** A deliberately unmatched filter, missing suite TRX and all-skipped fixture each fail validation clearly, including when diagnostic publication is disabled. A normal run with successful tests and legitimate optional skips passes.
 - **Implementation and verification (2026-12-07, working tree):** The Linux unit, TaskBoard, public-demo, driver-contract and nightly browser steps call `scripts/unix/run_ci_suite.sh`. The wrapper enables VSTest's empty-filter guard, writes results to a fresh per-invocation directory and requires a positive TRX execution count after a successful runner exit. Azure publishes from the Linux result tree. Bash syntax, parsed YAML wiring and a local shell harness passed. The harness accepted an existing TRX with 253 executed and 2 skipped, rejected missing, malformed and all-skipped results, and preserved simulated unmatched-filter and runner failure statuses. Native VSTest and hosted Azure execution remain pending.
+- **Hosted evidence — 2026-12-08:** Azure build 184 (push to `main` at `ef626d0`, 2026-12-08), read from the step logs through `az devops`. The wrapper reported a positive executed count for every mandatory suite: `unit: 304 tests executed`, `local: 10`, `contract: 44`, `contract_coverage: 44`, `playwright: 35`. This verifies the passing path on the hosted agent only. The negative acceptance cases (unmatched filter, missing TRX, all-skipped suite) have not run natively, so the item stays pending.
 
 <a id="r83"></a>
 ### R83. Use controlled suites for PR validation and run public demos separately
@@ -199,6 +338,7 @@ Primary sources checked 2026-12-08: [Azure job dependencies](https://learn.micro
 - **Action:** Pilot a required unit, TaskBoard and driver-contract check, with public SauceDemo, TodoMVC and Restful Booker in a separately reported job on main or a dedicated web/API schedule. Keep the existing PR check for comparison during the pilot. Use a dedicated schedule that runs on unchanged revisions if the goal is to detect upstream drift. Preserve public scenario filters and reports. Requires agreement on required check names and the pilot's execution budget. [Playwright guidance on third-party dependencies](https://playwright.dev/docs/best-practices#avoid-testing-third-party-dependencies), [Azure scheduling behavior](https://learn.microsoft.com/en-us/azure/devops/pipelines/process/scheduled-triggers?view=azure-devops#batch-considerations-for-scheduled-triggers).
 - **Acceptance:** With the three demo hosts deliberately unavailable after tooling setup, required controlled suites still execute and pass while the external failure is visible in its own job. Compare PR duration, failure causes and coverage of required behaviors during the pilot. Keep the current gate if material regression checks would move out of required validation before controlled equivalents exist.
 - **Implementation and verification (2026-12-07, working tree):** `ControlledTests` runs unit, TaskBoard and driver contract suites alongside the independent `Tests` public-demo job. The public job retains its YAML job identity, filters, nightly matrix and public Allure artifacts. TaskBoard publishes its own raw Allure and logs. The jobs have separate checkouts, and the public job builds only its test project and references. Parsed YAML and a stubbed runner verified that the public failure exit is preserved and controlled steps still succeed. A hosted run must verify GitHub check names, behavior with the demo hosts unavailable, duration and artifact publication. Existing branch protection and scheduled triggers stay in place for the pilot.
+- **Hosted evidence — 2026-12-08:** Azure build 184 (push to `main` at `ef626d0`, 2026-12-08), read from the step logs through `az devops`, and PR #51's build. Both Linux jobs ran as separate jobs with their own names and artifacts (`controlled-coverage`, `taskboard-allure-results`, `taskboard-test-logs`, plus the public job's artifacts), and both succeeded. The demo-hosts-unavailable check and the duration comparison have not been done, so the item stays pending.
 
 <a id="r84"></a>
 ### R84. Include shared browser driver contracts in coverage evidence
@@ -209,6 +349,7 @@ Primary sources checked 2026-12-08: [Azure job dependencies](https://learn.micro
 - **Action:** Pilot the centrally pinned Coverlet VSTest collector in the contract project on the existing non-PR coverage path. Label coverage with revision, suite, browser/provider and exclusions. Start with scoped reports and record added runtime before deciding whether to merge them into the summary. [Microsoft VSTest and Coverlet guidance](https://learn.microsoft.com/en-us/dotnet/core/tools/dotnet-test-vstest).
 - **Acceptance:** The coverage run executes both driver contracts and emits attributable Cobertura coverage for Playwright and Selenium adapter assemblies at the same revision. Compare test counts and elapsed time to the uninstrumented run. Keep contract execution independent of optional coverage collection if instrumentation proves unstable.
 - **Implementation and verification (2026-12-08, working tree):** The contract project references the centrally pinned Coverlet collector. On non-PR runs, the controlled job records the normal contract result first, then runs a scoped, warning-only coverage rerun using `Tests/Contract/coverage.runsettings`. The `controlled-coverage` artifact carries both contract TRXs, Cobertura output, unit and TaskBoard coverage and revision/browser metadata. The Azure Code Coverage tab shows public-demo coverage during the pilot. The Release build of `ci.slnf` passed with zero warnings or errors, and the restored contract assets include Coverlet 6.0.2. Parsed XML/YAML and a stubbed runner verified instrumentation arguments, separate result directories and detection of missing Cobertura output. Actual coverage for both adapter assemblies, matching test counts, and elapsed-time comparison await a hosted run.
+- **Hosted evidence — 2026-12-08:** Azure build 184 (push to `main` at `ef626d0`, 2026-12-08), read from the step logs through `az devops`. The baseline contract run and the instrumented rerun both executed 44 tests (35 s and 33 s), and the rerun wrote a Cobertura file. The artifact itself wasn't downloaded (the CLI's ArtifactTool still fails here, as for R66), so whether both the Playwright and Selenium adapter assemblies appear in it is unverified; the item stays pending.
 
 ## Commit-specific six-skill review — 2026-12-04 (SauceDemo and Restful Booker)
 
@@ -1223,6 +1364,7 @@ Goal (owner, 2026-11-17): every external library replaceable, plug and play. Dir
 ### R32. Android emulator doesn't finish booting on the hosted Mac within 300 s
 
 - **Status:** Blocked (mobile work deferred), 2026-11-18, at the user's request.
+- **Solution review note — 2026-12-08:** still blocked; no change made. Nightly build 177 (2026-12-04, `91dce61`) failed the same way: boot 412 s, the UiAutomator2 server APK pre-install failed after 82 s, Chrome warm-up 206 s, then `chrome not reachable` at session start. Seven of the eight nightlies from 2026-11-27 to 2026-12-04 failed (2026-12-03 passed on the same commit as six of the failures), so the hosted result depends on the agent's speed, not the code. The same smoke test passes locally on Apple Silicon (boot about 49 s). Recommended when mobile work resumes: run `MobileSmoke` on a self-hosted macOS (Apple Silicon) agent, or a device cloud; a hosted Linux agent with KVM is unconfirmed for Microsoft-hosted Azure agents. Until then, `continueOnError: true` on that job would keep the nightly from showing as failed. Owner decision pending.
 - **Blocker / scope:** Further mobile framework and hosted emulator investigation/verification is deferred for now. Existing implementation and evidence are retained; this finding is not closed.
 - **Resume when:** The user resumes mobile work; continue from the recorded implementation, run history and outstanding verification below.
 - **Prior status / evidence:** Implemented (verification pending), 2026-11-17, in `be414c3` and a follow-up on `fix/emulator-boot-progress`. Run 110 (manual, 2026-11-17) did **not** verify it: (1) the new 30-second progress report exited the script silently under `set -e`/`pipefail` when `adb` failed while the device was still offline, so the boot never got its 600 s (fixed: those `adb` calls can no longer fail the script); (2) the emulator still set 1 vCPU (`less than 6 logical cores`) despite `-cores 2` and `hw.cpu.ncore=2`, so on hosted macOS the core count can't be raised (those settings were removed). All software prerequisites were present (.NET 10.0.404, Node 22.23.2, Temurin 17, Appium 2.19.0 + UiAutomator2 4.2.9, SDK/image/AVD, Hypervisor.Framework). **Verify:** the next manual run should show `[boot]` progress lines and either "Android booted in N seconds" or how far it got in 600 s. If 1 core isn't enough, next options: a lighter image (API 30/31 `google_apis`), a self-hosted agent with more cores, or a device cloud. **Runs 115/118:** booted in 505 s / 446 s. **Run 127 (manual, 2026-11-17, `6e774e7`):** device online at 154 s and boot animation done at 186 s, but `sys.boot_completed` never reached 1 within 600 s, so the R33 Chrome steps never ran. Follow-up on `fix/mobile-boot-timeout`: the pipeline sets `BOOT_TIMEOUT_SECONDS=900` and the job limit is 45 minutes. **Verify:** two manual runs that boot and pass the smoke test close R32, R33 and R16.
@@ -1269,7 +1411,8 @@ Goal (owner, 2026-11-17): every external library replaceable, plug and play. Dir
 
 - **Investigation / current status — 2026-12-03:** Open (not reproduced). No speculative messaging or coverage-exclusion change was made. Full coverage on this branch completed with 287 passed / 2 broker skips both with and without the blame collector; after the additional suite-settings regression, final coverage completed with 288 passed / 2 skips. An isolated archive of unmodified base revision `9677fe1` also completed with coverage (281 passed / 2 skips), using SDK 10.0.404. The base run used `--blame-hang-timeout 45s --blame-hang-dump-type mini`; no hang occurred and no dump was generated. Commands/results are recorded in the implementation summary above. This establishes current local completion, not the historical cause or hosted CI behavior. Keep the original observation and capture a dump if it recurs.
 
-- **Status:** Open, 2026-12-03. Found by `coverage-review` during the R66 pre-commit review; verification gap, not a confirmed defect in the messaging code.
+- **Status:** Closed, 2026-12-08; not reproduced, no code change. **Hosted check:** Azure build 184 (push to `main` at `ef626d0`, 2026-12-08) ran the full unit project with `--collect "XPlat Code Coverage"` on the hosted Linux agent: 304 passed, 2 skipped (broker tests; no broker in CI), 3 s, Cobertura written, no hang. With the 2026-12-03 local runs this meets both halves of **Verify**. If the hang recurs, reopen with a `--blame-hang` dump.
+- **Original status:** Open, 2026-12-03. Found by `coverage-review` during the R66 pre-commit review; verification gap, not a confirmed defect in the messaging code.
 - **Where:** `Tests/Unit/Messaging/*` under `dotnet test Tests/Unit/Tests.Unit.csproj --collect "XPlat Code Coverage"` (coverlet.collector 6.0.2, macOS, .NET 10.0.11).
 - **Observation:** with coverage on, the test host stayed idle at 0% CPU for 10 minutes and had to be killed. The same project without coverage passes in about 1 s; with coverage and `FullyQualifiedName!~Tests.Unit.Messaging` all 270 other tests pass. Messaging code isn't touched by R66; whether this also happens on `main` or on the Linux CI agent (which collects coverage on main pushes) wasn't checked.
 - **Fix:** reproduce on `main`, capture a hang dump (`--blame-hang-timeout 60s --blame-hang-dump-type mini`), then fix the test or listener shutdown path, or exclude the broker integration classes from instrumentation.

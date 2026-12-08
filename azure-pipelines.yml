@@ -102,10 +102,11 @@ stages:
             fetchDepth: 1
 
           - task: UseDotNet@2
-            displayName: "Setup .NET SDK 10.x"
+            displayName: "Setup .NET SDK (global.json)"
             inputs:
               packageType: "sdk"
-              version: "10.x"
+              # The SDK pinned in global.json (R88), so CI builds with the same feature band as local builds.
+              useGlobalJson: true
 
           # build restores implicitly; one call is faster than restore + build
           # Directory.Build.props treats warnings (incl. code style) as errors here, because TF_BUILD is set.
@@ -208,10 +209,11 @@ stages:
             fetchDepth: 1
 
           - task: UseDotNet@2
-            displayName: "Setup .NET SDK 10.x"
+            displayName: "Setup .NET SDK (global.json)"
             inputs:
               packageType: "sdk"
-              version: "10.x"
+              # The SDK pinned in global.json (R88), so CI builds with the same feature band as local builds.
+              useGlobalJson: true
 
           - script: dotnet build Tests/Tests.csproj --configuration $(buildConfiguration)
             displayName: "Build Public Demo Tests (Release)"
@@ -348,10 +350,11 @@ stages:
             displayName: "Initialize Mobile Artifacts"
 
           - task: UseDotNet@2
-            displayName: "Setup .NET SDK 10.x (mobile)"
+            displayName: "Setup .NET SDK (global.json, mobile)"
             inputs:
               packageType: "sdk"
-              version: "10.x"
+              # The SDK pinned in global.json (R88), so CI builds with the same feature band as local builds.
+              useGlobalJson: true
 
           - task: UseNode@1
             displayName: "Setup Node.js (mobile)"

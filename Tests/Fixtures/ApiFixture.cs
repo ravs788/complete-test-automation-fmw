@@ -1,3 +1,4 @@
+using Core.Composition;
 using Tests.Configuration;
 
 namespace Tests.Fixtures;
@@ -9,7 +10,7 @@ namespace Tests.Fixtures;
 public class ApiFixture
 {
     /// <summary>A test is about to run: start the run's report (once per run), R75.</summary>
-    public ApiFixture() => Core.Composition.Framework.BeginRunOnce();
+    public ApiFixture() => Framework.BeginRunOnce();
 
     public SuiteSettings Settings => SuiteConfigurationProvider.Current;
 }
