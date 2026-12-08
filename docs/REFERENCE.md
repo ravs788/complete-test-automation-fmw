@@ -112,6 +112,7 @@ TestAutomationProj/
 ├── allure-categories.json             # Allure categories: failures grouped by cause (R72)
 ├── providers.json                     # Which provider implements each contract (Logging, ResultsPublisher, Reporting, Http, Resilience, Ui, MobileUi, Secrets)
 ├── logging-config.json                # Logging settings (Elasticsearch URL, TLS fingerprint; run log file)
+├── Tests/**/xunit.runner.json         # xUnit settings per test project: 2 parallel threads, long-running test reports (R90)
 ├── docker-compose.yml                 # Local Elasticsearch 8 + Kibana (ports 9200 / 5601, no auth); imports the dashboard
 ├── docker/kibana/                     # Kibana saved objects: test-results dashboard and its data views
 ├── CHANGELOG.md
@@ -193,6 +194,8 @@ All four settings files load the same way (`Core.Configuration.SettingsLoader`, 
 | `Tests/UI/Mobile/mobilesettings.json` | `MobileSettingsProvider.Current` | `MOBILE_` | `MOBILE_Device__Udid=…` | `APPIUM_URL`, `DEVICE_NAME` |
 
 Keys are case-insensitive. Secrets (passwords, tokens) should come only from the environment or a CI secret variable.
+
+`RESULTS_TRIGGERED_BY` (no settings file) sets the `triggeredBy` value of published results, e.g. `nightly`; see [Results publishing](#-results-publishing) for the default (R92).
 
 **Secret placeholders.** Any setting can hold `secret://NAME` instead of a value, e.g. `"Password": "secret://booker-password"` or `TESTS_RestfulBooker__Password=secret://booker-password`. `SettingsLoader` resolves it through `SettingsLoader.SecretProvider` (`Core.Security.ISecretProvider`). A missing secret fails the run with the setting and secret named.
 
@@ -307,7 +310,7 @@ var logger = LoggingServiceFactory.CreateLogger("ui-web-logs-{0:yyyy.MM.dd}");
 logger.Info("message");
 ```
 
-Index names follow `<project>-logs-{date}`: `api-logs-…` (API tests), `ui-web-logs-…` (web UI tests) and `ui-mobile-logs-…` (Mobile). Results go to `search-<project>` (`search-api`, `search-ui-web`, `search-ui-mobile`). Until 2026-11-14 the API index was `test-logs-…`, so update any Kibana data view or dashboard that used it.
+Index names follow `<project>-logs-{date}`: `api-logs-…` (API tests), `ui-web-logs-…` (web UI tests) and `ui-mobile-logs-…` (Mobile). Results go to `search-<project>` (`search-api`, `search-ui-web`, `search-ui-mobile`). Each result's `startTime`, `endTime` and `runTime` are UTC; the Allure Start Time and End Time parameters show the machine's local time. `triggeredBy` is `RESULTS_TRIGGERED_BY` when set, otherwise `ci:` plus the Azure Pipelines build reason (for example `ci:PullRequest`), otherwise `local`; no person's name (OS account or pipeline requester) is published (R92). Until 2026-11-14 the API index was `test-logs-…`, so update any Kibana data view or dashboard that used it.
 
 ### Kibana dashboard
 
@@ -348,7 +351,7 @@ Every test run also writes its log lines to a plain-text file, whichever provide
 
 ## 📣 Results Publishing
 
-`UiTestBase`, `ApiTestBase` and `MobileTestBase` publish one `LogMetadata` record per test through `ResultsPublisherFactory.Create()`, from `Core`'s `TestRunner` (see Test Infrastructure below). The record contains project (`ui-web`, `api` or `ui-mobile`), class, method, status, duration, failure reason, start/end time, run name, user, and browser. A publish failure is logged and never fails the test.
+`UiTestBase`, `ApiTestBase` and `MobileTestBase` publish one `LogMetadata` record per test through `ResultsPublisherFactory.Create()`, from `Core`'s `TestRunner` (see Test Infrastructure below). The record contains project (`ui-web`, `api`, `ui-mobile` or `local`), class, method, status, duration (seconds, always with a `.`), failure reason, start/end time (UTC), run name, what triggered it (`triggeredBy`: `RESULTS_TRIGGERED_BY`, else `ci:<build reason>` on Azure Pipelines, else `local`; never a person's name) and browser. A publish failure is logged and never fails the test.
 
 - `Provider=elastic`: results are indexed into Elasticsearch
 - `Provider=console`: results are printed to the console

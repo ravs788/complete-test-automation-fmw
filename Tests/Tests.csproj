@@ -37,6 +37,8 @@
 
   <ItemGroup>
     <Content Include="testsettings.json" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Explicit parallelism and long-running test reports (R90). -->
+    <Content Include="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="test-data\**\*.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

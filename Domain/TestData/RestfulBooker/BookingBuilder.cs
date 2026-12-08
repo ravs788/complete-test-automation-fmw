@@ -1,3 +1,4 @@
+using System.Globalization;
 using Domain.Models.RestfulBooker;
 
 namespace Domain.TestData.RestfulBooker;
@@ -56,8 +57,8 @@ public sealed class BookingBuilder
         DepositPaid = _depositPaid,
         BookingDates = new BookingDates
         {
-            CheckIn = _checkIn.ToString("yyyy-MM-dd"),
-            CheckOut = _checkIn.AddDays(_nights).ToString("yyyy-MM-dd")
+            CheckIn = _checkIn.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            CheckOut = _checkIn.AddDays(_nights).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
         },
         AdditionalNeeds = _additionalNeeds
     };

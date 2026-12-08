@@ -1,3 +1,4 @@
+using System.Globalization;
 using Core.Security;
 using Elastic.Clients.Elasticsearch;
 
@@ -94,7 +95,7 @@ public class ElasticLoggingService : ILoggingService
             var response = _client.Index(entry, req => req.Index(indexName));
             if (!response.IsValidResponse)
             {
-                Disable($"indexing failed: {response.ElasticsearchServerError?.Error?.Reason ?? response.ApiCallDetails.OriginalException?.Message ?? response.ApiCallDetails.HttpStatusCode?.ToString() ?? "no response"}");
+                Disable($"indexing failed: {response.ElasticsearchServerError?.Error?.Reason ?? response.ApiCallDetails.OriginalException?.Message ?? response.ApiCallDetails.HttpStatusCode?.ToString(CultureInfo.InvariantCulture) ?? "no response"}");
                 WriteToFallback(level, message, metadata);
             }
         }
@@ -129,18 +130,7 @@ public class ElasticLoggingService : ILoggingService
         }
     }
 
-    private string ResolveIndexName()
-    {
-        try
-        {
-            var formatted = string.Format(_indexFormat, DateTime.UtcNow);
-            return formatted.ToLowerInvariant();
-        }
-        catch (System.FormatException)
-        {
-            return _indexFormat.ToLowerInvariant();
-        }
-    }
+    private string ResolveIndexName() => LogIndexName.Resolve(_indexFormat, DateTime.UtcNow);
 
     /// <inheritdoc/>
     public void Shutdown()

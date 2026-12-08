@@ -1,3 +1,4 @@
+using System.Globalization;
 using Domain.TestData.RestfulBooker;
 
 namespace Tests.Unit.TestData;
@@ -21,12 +22,36 @@ public class BookingBuilderTests
         // Arrange: use a booking builder with its default stay.
         // Act
         var dates = new BookingBuilder().Build().BookingDates;
-        var checkIn = DateOnly.Parse(dates.CheckIn);
-        var checkOut = DateOnly.Parse(dates.CheckOut);
+        var checkIn = DateOnly.ParseExact(dates.CheckIn, "yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var checkOut = DateOnly.ParseExact(dates.CheckOut, "yyyy-MM-dd", CultureInfo.InvariantCulture);
 
         // Assert
         Assert.True(checkIn > DateOnly.FromDateTime(DateTime.UtcNow));
         Assert.Equal(3, checkOut.DayNumber - checkIn.DayNumber);
+    }
+
+    [Fact]
+    public void Build_Should_WriteIsoGregorianDates_When_TheCultureUsesAnotherCalendar()
+    {
+        // Arrange: th-TH formats dates in the Thai Buddhist calendar (2030 is 2573).
+        var builder = new BookingBuilder().WithStay(new DateOnly(2030, 1, 30), 4);
+        var original = CultureInfo.CurrentCulture;
+        CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("th-TH");
+        string checkIn, checkOut;
+        try
+        {
+            // Act
+            var dates = builder.Build().BookingDates;
+            (checkIn, checkOut) = (dates.CheckIn, dates.CheckOut);
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = original;
+        }
+
+        // Assert: the API gets the same ISO dates on every machine (R98).
+        Assert.Equal("2030-01-30", checkIn);
+        Assert.Equal("2030-02-03", checkOut);
     }
 
     [Fact]

@@ -1,4 +1,5 @@
 using System.Data.Common;
+using System.Globalization;
 using System.Runtime.ExceptionServices;
 
 namespace Core.Data;
@@ -27,7 +28,7 @@ public sealed class DbTestScope(DbConnection connection, DbTransaction transacti
     {
         await using var command = CreateCommand(sql, parameters);
         var value = await command.ExecuteScalarAsync();
-        return value is null or DBNull ? default : (T)Convert.ChangeType(value, Nullable.GetUnderlyingType(typeof(T)) ?? typeof(T));
+        return value is null or DBNull ? default : (T)Convert.ChangeType(value, Nullable.GetUnderlyingType(typeof(T)) ?? typeof(T), CultureInfo.InvariantCulture);
     }
 
     /// <summary>Keeps the changes (by default they are rolled back).</summary>

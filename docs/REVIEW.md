@@ -19,17 +19,12 @@ Findings from the 2026-11-18 security review (R61–R65), the owner-requested fa
 <details open>
 <summary>Show or hide this section</summary>
 
-7 items: five recommendations from the 2026-12-08 solution review, one intermittent Kafka test failure (R94) and one optional analyzer recommendation (R98).
+2 items: the remaining package updates (R89, being done in follow-up PRs) and the optional script consolidation (R93).
 
 | ID | Priority | Status | Closed in | Item | Area |
 |---|---|---|---|---|---|
-| R87 | P3 | Open | – | [Elastic logging blocks each test on one request per log line](#r87) | Logging / performance |
 | R89 | P3 | Open | – | [Several pinned packages are well behind their current releases](#r89) | Dependencies |
-| R94 | P3 | Open | – | [Kafka listener integration test intermittently fails with "Broker transport failure"](#r94) | Tests / messaging |
-| R90 | P4 | Open | – | [Test parallelism is implicit in the web, contract and unit projects](#r90) | Tests / execution |
-| R92 | P4 | Open | – | [Published results use local time and the OS user name](#r92) | Logging / data |
 | R93 | P4 | Open | – | [Run scripts are duplicated for bash and Windows](#r93) | Scripts / maintainability |
-| R98 | P4 | Open | – | [Culture-sensitive formatting isn't checked by an analyzer (CA1305)](#r98) | Build / code quality |
 
 </details>
 
@@ -58,16 +53,21 @@ Findings from the 2026-11-18 security review (R61–R65), the owner-requested fa
 ## Closed review items
 
 <details>
-<summary>Show the 81 closed items</summary>
+<summary>Show the 86 closed items</summary>
 
-81 closed items. Closure dates and verification history are preserved below.
+86 closed items. Closure dates and verification history are preserved below.
 
 | ID | Priority | Status | Closed in | Item | Area |
 |---|---|---|---|---|---|
+| R98 | P4 | Closed | 2026-12-08 · PR #54 | [Culture-sensitive formatting isn't checked by an analyzer (CA1305)](#r98) | Build / code quality |
 | R97 | P4 | Closed | 2026-12-08 · PR #53 | [API results publish an empty browser value](#r97) | Logging / data |
 | R96 | P4 | Closed | 2026-12-08 · PR #53 | [Published durations use the current culture's decimal separator](#r96) | Logging / data |
 | R95 | P3 | Closed | 2026-12-08 · PR #53 | [Kibana dashboard defects found before commit](#r95) | Logging / dashboard |
+| R94 | P3 | Closed | 2026-12-08 · PR #54 | [Kafka listener integration test intermittently fails with "Broker transport failure"](#r94) | Tests / messaging |
+| R92 | P4 | Closed | 2026-12-08 · PR #54 | [Published results use local time and the OS user name](#r92) | Logging / data |
 | R91 | P4 | Closed | 2026-12-08 · PR #52 | [A failing failure hook (screenshot, trace) leaves no trace in the logs](#r91) | Diagnostics |
+| R90 | P4 | Closed | 2026-12-08 · PR #54 | [Test parallelism is implicit in the web, contract and unit projects](#r90) | Tests / execution |
+| R87 | P3 | Closed | 2026-12-08 · PR #54 | [Elastic logging blocks each test on one request per log line](#r87) | Logging / performance |
 | R86 | P4 | Closed | 2026-12-08 · PR #52 | [Comments and style left behind by the R75 change](#r86) | Documentation / code style |
 | R85 | P3 | Closed | 2026-12-08 · `86b741b` (PR #51) | [Document both Linux CI jobs and their diagnostics](#r85) | Documentation / CI |
 | R80 | P2 | Closed | 2026-12-04 · `8142185` (PR #49) | [Selenium resolves root-relative navigation as a file URL](#r80) | UI / adapter contracts |
@@ -150,6 +150,36 @@ Findings from the 2026-11-18 security review (R61–R65), the owner-requested fa
 
 </details>
 
+## Commit-specific six-skill review — 2026-12-08 (open review items)
+
+<details open>
+<summary>Scope, outcomes and verification limits</summary>
+
+Scope: the staged changes on `fix/open-review-items`, based on `c9f76b7` (merged to `main` in PR #53). They close [R87](#r87) (measured, no code change), [R90](#r90), [R92](#r92), [R94](#r94) and [R98](#r98), with docs and this ledger. All six reviews apply. Reviewed by this agent, with the security review as a separate sub-task; no independent review is claimed.
+
+| Skill | Outcome and evidence |
+|---|---|
+| Code review | No correctness bugs. Four nits, all fixed before commit: this ledger hadn't been updated yet; `BUILD_REQUESTEDFOR` is the pipeline requester's full name, so the CI value became `ci:<BUILD_REASON>`; ARCHITECTURE still said xUnit's default parallelism; `RESULTS_TRIGGERED_BY` wasn't listed next to the configuration table. |
+| Test review | New tests follow the naming and Arrange/Act/Assert conventions. Culture-switching tests restore the culture in `finally`, which affects only their own execution context. Each culture and UTC test fails against its mutant. The `ResolveTriggeredBy` theory includes a pipeline requester name that must never appear. No findings. Limit: the CI `triggeredBy` value and the UTC times in CI are covered by unit tests only until a hosted run. |
+| Coverage review | `dotnet test Tests/Unit/Tests.Unit.csproj -c Release --collect "XPlat Code Coverage"` with live brokers. Changed coverable lines hit: `TestRunner.cs` 25/25, `LogIndexName.cs` 4/4, `BookingBuilder.cs` 2/2, `ConsoleLoggingService.cs` 1/1, `DbTestScope.cs` 1/1. Not hit by unit tests: `ElasticLoggingService.cs:98` and `ElasticResultsPublisher.cs:40` (error-message branches that run only when Elasticsearch rejects a write; the change only adds a culture argument), and `ElasticLoggingService.cs:133`, which now just calls the fully covered `LogIndexName.Resolve` and ran live (indices `*-logs-2026.12.08` created). |
+| Documentation review | Updated GETTING_STARTED (parallelism override and long-running reports; Kafka port binding; RabbitMQ `--user`), REFERENCE (folder tree, results fields, `RESULTS_TRIGGERED_BY`), ARCHITECTURE (parallelism), CONTRIBUTING (invariant-culture rule), CHANGELOG. Links and the `#-results-publishing` anchor checked. No findings remain. |
+| Test modernization | Checked 2026-12-08: [xUnit v2 `xunit.runner.json`](https://xunit.net/docs/config-xunit-runner-json) (`maxParallelThreads`; long-running reports need `diagnosticMessages`), [Microsoft-hosted agents](https://learn.microsoft.com/en-us/azure/devops/pipelines/agents/hosted) (standard size 2 vCPU), [CA1305](https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1305) (off by default in .NET 10). `TimeProvider` was considered for R92 but not needed: `CreateResult` takes the times as arguments, which makes them testable. No new items. |
+| Security review | No vulnerabilities above the confidence threshold (each candidate scored 1–2 out of 10). Checked: `LogIndexName` formats only a `DateTime` into an operator-configured pattern and passes it as a typed index argument; `triggeredBy` now publishes no person's name; `diagnosticMessages` adds only xUnit runner diagnostics (thread count, long-running test names); redaction is unchanged on every changed path; `DbTestScope` only gained a format provider; no credentials added. Note: results already indexed before this change still hold the old OS account name; removing them is a data-retention choice, not a code fix. |
+
+**Verification (2026-12-08, macOS, SDK 10.0.400):**
+- `CI=true dotnet build TestAutomationPlatform.slnx -c Release --no-incremental`: 0 warnings with CA1305 on. `dotnet format --verify-no-changes`: passed.
+- Unit tests with live RabbitMQ and Kafka: 321/321 in two runs after the review fixes.
+- Headed driver contracts: 44/44. Headed `Tests` on Chrome: 45/45 at 2 threads (run before the `triggeredBy` change to `ci:<reason>`, which only affects CI runs).
+- R94: 5 failures in 20 runs with the `127.0.0.1`-only container, 0 in 20 with `-p 9092:9092`.
+- R87: timings above.
+- No test browsers left open.
+
+**Limits:** no hosted run yet for this change. Mobile not run (deferred). Timing measured on one laptop.
+
+**Counts after this change:** **98 findings: 86 closed, 2 open, 3 mobile-blocked, 7 implemented with verification pending.**
+
+</details>
+
 ## Commit-specific six-skill review — 2026-12-08 (R96 and R97 follow-up)
 
 <details open>
@@ -179,12 +209,15 @@ The data now also includes a full `Tests` run and a mobile run from about 14:40 
 <a id="r98"></a>
 ### R98. Culture-sensitive formatting isn't checked by an analyzer (CA1305)
 
-- **Priority / kind / status:** P4, optional modernization recommendation, Open.
+- **Priority / kind / status:** P4, optional modernization recommendation, Closed.
 - **Origin and scope:** 2026-12-08, test-modernization review of the R96 fix on `feat/kibana-dashboard`.
 - **Evidence:** R96 found two culture-dependent `ToString` calls in published and logged values by reading the code. Neither `.editorconfig` nor `Directory.Build.props` enables CA1305 ([rule docs](https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1305); not enabled by default in .NET 10), so nothing prevents new ones.
 - **Consequence:** machine-readable values (logs, published results, file names, request bodies) can differ by machine culture without any warning.
 - **Action (optional):** set `dotnet_diagnostic.CA1305.severity = warning` in `.editorconfig`, build with `CI=true`, and fix or justify each warning (invariant culture for stored or machine-read values, current culture for text shown to people). Do it in its own PR, because CI treats warnings as errors.
 - **Acceptance:** `CI=true dotnet build` passes with CA1305 enabled.
+- **Fix — 2026-12-08:** `dotnet_diagnostic.CA1305.severity = warning` in `.editorconfig`. It reported 9 sites in 6 files, all fixed with `CultureInfo.InvariantCulture`. Two were real defects: daily log index names (`string.Format("…{0:yyyy.MM.dd}", DateTime.UtcNow)` in both loggers, now one shared `Core.Logging.LogIndexName.Resolve`) and Restful Booker booking dates (`BookingBuilder`), both of which would use the Thai Buddhist year (2569) on a th-TH machine. The others: an HTTP status number in two Elastic error messages, `DbTestScope`'s `Convert.ChangeType`, and date parsing in `BookingBuilderTests`. CONTRIBUTING states the rule.
+- **Verification:** `CI=true dotnet build TestAutomationPlatform.slnx -c Release --no-incremental`: 0 warnings with the rule on, mobile included. New th-TH tests `Resolve_Should_UseTheGregorianDate_When_TheCultureUsesAnotherCalendar` and `Build_Should_WriteIsoGregorianDates_When_TheCultureUsesAnotherCalendar` each fail against their mutant; 3 more `LogIndexName` cases cover lowercasing and invalid patterns. A live run wrote `api-logs-2026.12.08`, `ui-web-logs-2026.12.08` and `local-logs-2026.12.08`.
+- **Closed in:** 2026-12-08 · PR #54.
 
 </details>
 
@@ -281,13 +314,16 @@ Scope: the exact staged changes on `fix/solution-review-quick-wins`, based on `e
 <a id="r94"></a>
 ### R94. Kafka listener integration test intermittently fails with "Broker transport failure"
 
-- **Priority / kind / status:** P3, verification gap (intermittent, cause not confirmed), Open.
+- **Priority / kind / status:** P3, verification gap, Closed (cause found: local environment).
 - **Origin and scope:** 2026-12-08, coverage review of `fix/solution-review-quick-wins` (based on `ef626d0`); not caused by that change (Confluent.Kafka 2.16.0 and `KafkaListener` are unchanged).
 - **Evidence:** `KafkaListenerIntegrationTests.Listener_Should_ReceiveMessagesProducedAfterItStarted` failed in 2 of 7 local unit runs with `Confluent.Kafka.KafkaException: Local: Broker transport failure`, thrown by `consumer.QueryWatermarkOffsets` in `Core/Messaging/Kafka/KafkaListener.cs:63` during `StartAsync`. Broker: `apache/kafka:3.8.0` in Docker, published on `127.0.0.1:9092`, `KAFKA_BOOTSTRAP=localhost:9092`. Both failures were the first run after an idle gap; the next four runs passed. CI skips the broker tests, so this only affects local and future broker-enabled runs.
 - **Consequence:** a flaky integration test makes real listener regressions harder to see, and if `StartAsync` itself fails on a transient broker error, callers outside tests would see the same exception.
 - **Candidate causes (unconfirmed):** the test's freshly created topic may not have an elected leader when the listener queries its watermarks; or `localhost` resolves to `::1` first while the port is bound only to IPv4 loopback, so the first connection fails.
 - **Action:** Reproduce with `librdkafka` debug logging. If it's topic readiness, wait in the test (with `Poll`) until the topic's metadata shows a leader before starting the listener; if it's address resolution, use `127.0.0.1:9092` in the documented `KAFKA_BOOTSTRAP` example. Only consider a bounded retry inside `StartAsync` if the error is shown to be transient in normal use.
 - **Acceptance:** 20 consecutive local runs of the broker tests, including the first run after the broker has been idle for several minutes, pass.
+- **Cause — 2026-12-08:** the second candidate cause. The container used for these runs published Kafka only on `127.0.0.1` (`docker port kafka`: `127.0.0.1:9092`); `localhost` resolves to `::1` first on macOS (`getaddrinfo` lists `::1` before `127.0.0.1`), and `::1:9092` was closed. Kafka advertises `localhost:9092`, so a new broker connection could be refused and `QueryWatermarkOffsets` failed. Reproduced: 5 failures in 20 consecutive runs (4 × "Local: Broker transport failure", 1 × "Local: Broker handle destroyed without termination"). After recreating the container as GETTING_STARTED documents (`-p 9092:9092`, published on `0.0.0.0` and reachable on `::1`): 0 failures in 20 consecutive runs. The 20 runs weren't spread over an idle period; the earlier "first run after idle" pattern is explained by which address was tried first.
+- **Fix:** no code change (`KafkaListener` behaves correctly with a reachable broker, and a retry would hide a misconfigured one). GETTING_STARTED now warns against publishing the port only on `127.0.0.1` and notes the RabbitMQ `--user rabbitmq` workaround.
+- **Closed in:** 2026-12-08 · PR #54.
 
 </details>
 
@@ -317,11 +353,14 @@ Scope: the exact staged changes on `fix/solution-review-quick-wins`, based on `e
 <a id="r87"></a>
 ### R87. Elastic logging blocks each test on one request per log line
 
-- **Priority / kind / status:** P3, performance recommendation (cost not measured), Open.
+- **Priority / kind / status:** P3, performance recommendation, Closed (measured; no change needed for the local stack).
 - **Origin and scope:** 2026-12-08, solution review, `ef626d0`.
 - **Evidence and consequence:** `providers.json` selects `"Logging": "elastic"`. `Core/Logging/Elastic/ElasticLoggingService.cs:94` sends every line with a synchronous `_client.Index(...)`, and `ElasticResultsPublisher.cs:34` does the same for each result. When Elasticsearch is up, each `Logger.Info` inside a test waits for an HTTP round trip on the test's own thread, so logging time adds directly to test time and worsens with a remote or slow cluster. (When Elasticsearch is down, the service falls back to console once, so CI without Elastic is unaffected.)
 - **Action:** Measure first: time the web suite with `PROVIDERS_Logging=console` and with local Elastic. If the difference matters, queue entries in a bounded `Channel` and send them in batches with the Bulk API from a background task, flushed when the run ends. Keep redaction before queueing, the disable-on-first-failure fallback and the run log file unchanged.
 - **Acceptance:** With local Elastic, the suite's duration is within measurement noise of the console run; every line still reaches the index (count check) and the run log; a stopped Elasticsearch still falls back to console once.
+- **Measurement — 2026-12-08 (`fix/open-review-items`, macOS, Elasticsearch 8.15.3 in Docker):** the headed local TaskBoard suite (`--filter Category=local`, 10 tests), alternating `PROVIDERS_Logging=console` and `elastic`, three runs each: console 7.6 / 7.3 / 7.2 s, Elastic 7.5 / 7.2 / 7.2 s wall time. No run fell back to the console, and `local-logs-*` grew with each Elastic run. 100 single-document index requests averaged 7.3 ms each, so the few lines a test logs cost tens of milliseconds against tests that take seconds. The suite's duration with Elastic is within noise of the console run, so batching isn't worth its complexity now and logging stays synchronous.
+- **Revisit if:** results are logged to a remote or slow cluster (for example more than 50 ms per request), or a suite logs hundreds of lines per test. Then implement the batched `Channel` + Bulk design above.
+- **Closed in:** 2026-12-08 · PR #54 (measurement only; no code change).
 
 <a id="r88"></a>
 ### R88. The .NET SDK isn't pinned, so CI can change compilers under warnings-as-errors
@@ -349,11 +388,14 @@ Scope: the exact staged changes on `fix/solution-review-quick-wins`, based on `e
 <a id="r90"></a>
 ### R90. Test parallelism is implicit in the web, contract and unit projects
 
-- **Priority / kind / status:** P4, reproducibility recommendation, Open.
+- **Priority / kind / status:** P4, reproducibility recommendation, Closed.
 - **Origin and scope:** 2026-12-08, solution review, `ef626d0`.
 - **Evidence and consequence:** Only the mobile project sets parallelism (`[assembly: CollectionBehavior(DisableTestParallelization = true)]`). `Tests`, `Tests/Contract` and `Tests/Unit` have no `xunit.runner.json` or assembly attribute, so xUnit runs test classes in parallel up to the machine's core count. Each web test class launches its own browser (`BrowserFixture`), so a developer's 10-core laptop may run about 10 browsers at once while a 2-core agent runs 2. Timing-sensitive failures can then appear in one place only.
 - **Action:** Add an `xunit.runner.json` per test project with an explicit `maxParallelThreads` (overridable for CI) and `longRunningTestSeconds` so a hanging test is reported. Document the choice in GETTING_STARTED.
 - **Acceptance:** the same thread count is used locally and in CI unless deliberately overridden, and a deliberately slow test is reported as long-running.
+- **Fix — 2026-12-08:** `xunit.runner.json` in `Tests`, `Tests/Contract` and `Tests/Unit` (copied to the output by each `.csproj`): `maxParallelThreads: 2`, the same as the 2-vCPU Microsoft-hosted agents ([hosted agents](https://learn.microsoft.com/en-us/azure/devops/pipelines/agents/hosted)), so CI behaviour doesn't change; `longRunningTestSeconds` 120 (30 for unit tests) with `diagnosticMessages` on, which xUnit needs to show them ([xUnit configuration](https://xunit.net/docs/config-xunit-runner-json)). Documented in GETTING_STARTED (override with `-- xUnit.MaxParallelThreads=N`), ARCHITECTURE and REFERENCE. Mobile keeps parallelism off.
+- **Verification:** xUnit logged `parallel test collections = on [2 threads]` for `Tests` and `Tests/Unit`, and `[4 threads]` with the override. With the threshold lowered to 1 s in the build output only, the Kafka test was reported as `[Long Running Test]`. Headed `Tests` on Chrome: 45/45 in 51.6 s (42 s before, with the default thread count on a 10-core laptop).
+- **Closed in:** 2026-12-08 · PR #54.
 
 <a id="r91"></a>
 ### R91. A failing failure hook (screenshot, trace) leaves no trace in the logs
@@ -368,11 +410,14 @@ Scope: the exact staged changes on `fix/solution-review-quick-wins`, based on `e
 <a id="r92"></a>
 ### R92. Published results use local time and the OS user name
 
-- **Priority / kind / status:** P4, data quality and privacy recommendation, Open.
+- **Priority / kind / status:** P4, data quality and privacy recommendation, Closed.
 - **Origin and scope:** 2026-12-08, solution review, `ef626d0`.
 - **Evidence and consequence:** `Core/Testing/TestRunner.cs:36` and `:59` take `DateTime.Now` for the start and end times sent to the report and the results index, while Elastic log entries use `DateTime.UtcNow`. Runs on a UTC agent and on a developer's machine (IST) therefore record times in different zones, and a DST change can make durations look odd when comparing. `TestRunner.cs:105` publishes `TriggeredBy = Environment.UserName`, which sends the OS account name of whoever ran the tests to a shared index; redaction doesn't remove it because it isn't a secret.
 - **Action:** Use `DateTimeOffset.UtcNow` (or `TimeProvider`) for published times, and convert only for display. Make `TriggeredBy` come from the CI identity (`BUILD_REQUESTEDFOR` or a configured value), or a neutral `local` when none is set.
 - **Acceptance:** published start and end times carry a UTC offset of zero locally and in CI, and a local run doesn't publish the OS user name unless configured to.
+- **Fix — 2026-12-08:** `TestRunner` takes `DateTime.UtcNow`, and the new `CreateResult` converts any time to UTC before publishing; the Allure Start Time and End Time parameters show local time for people. `triggeredBy` comes from `ResolveTriggeredBy`: `RESULTS_TRIGGERED_BY` when set, else `ci:<BUILD_REASON>` when `TF_BUILD` is set, else `local`. The first draft used `BUILD_REQUESTEDFOR`, but the code review pointed out that it's the requester's full name, so the CI value is now the build reason and no person's name is published. Documented in REFERENCE (results publishing and configuration) and CHANGELOG.
+- **Verification:** unit tests `CreateResult_Should_PublishUtcTimes_When_GivenLocalTimes` (fails when the conversion is removed) and `ResolveTriggeredBy_Should_PreferConfiguredThenCiReasonThenLocal` (5 cases, including a pipeline requester that must not appear). A headed `Tests` run published 45 results with `triggeredBy: local` and `startTime`/`runTime` ending in `Z`. The CI value (`ci:PullRequest`) is covered only by the unit test until the next hosted run.
+- **Closed in:** 2026-12-08 · PR #54.
 
 <a id="r93"></a>
 ### R93. Run scripts are duplicated for bash and Windows

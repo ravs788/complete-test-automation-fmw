@@ -37,7 +37,7 @@ public class ElasticResultsPublisher : IResultsPublisher
         {
             _failed = true;
             throw new InvalidOperationException(
-                $"Failed to index document (results publishing to Elastic is now off for this run). ServerError: {response.ElasticsearchServerError?.Error?.Reason ?? response.ApiCallDetails.HttpStatusCode?.ToString()}");
+                $"Failed to index document (results publishing to Elastic is now off for this run). ServerError: {response.ElasticsearchServerError?.Error?.Reason ?? response.ApiCallDetails.HttpStatusCode?.ToString(CultureInfo.InvariantCulture)}");
         }
     }
 }
