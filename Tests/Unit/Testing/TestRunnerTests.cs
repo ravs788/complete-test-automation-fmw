@@ -15,7 +15,7 @@ public class TestRunnerTests
         public void Shutdown() { }
     }
 
-    private static TestRunInfo Info(RecordingLogger logger) => new(logger, "unit", typeof(TestRunnerTests), "Sample");
+    private static TestRunInfo Info(ILoggingService logger) => new(logger, "unit", typeof(TestRunnerTests), "Sample");
 
     [Fact]
     public async Task RunAsync_Should_RunCleanup_And_NotCallOnFailure_When_BodyPasses()
@@ -68,5 +68,50 @@ public class TestRunnerTests
 
         // Assert: the body failure remains the reported error.
         Assert.Equal("original", ex.Message);
+    }
+
+    [Fact]
+    public async Task RunAsync_Should_LogRedactedHookError_When_OnFailureThrows()
+    {
+        // Arrange: a failing body and a failure handler whose error carries a secret.
+        var logger = new RecordingLogger();
+
+        // Act
+        await Assert.ThrowsAsync<InvalidOperationException>(() => TestRunner.RunAsync(Info(logger),
+            () => throw new InvalidOperationException("original"),
+            onFailureAsync: () => throw new IOException("screenshot failed: Authorization: Bearer canary-hook")));
+
+        // Assert: one error line explains the missing diagnostics, without the secret (R91).
+        var line = Assert.Single(logger.Lines, l => l.StartsWith("ERROR [Failure hook]"));
+        Assert.Contains("screenshot failed", line);
+        Assert.DoesNotContain("canary", line, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task RunAsync_Should_KeepTheOriginalError_When_HookAndItsLogLineBothThrow()
+    {
+        // Arrange: the failure hook throws, and so does logging the hook's error.
+        var logger = new HookLogThrowingLogger();
+
+        // Act
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => TestRunner.RunAsync(Info(logger),
+            () => throw new InvalidOperationException("original"),
+            onFailureAsync: () => throw new IOException("screenshot failed")));
+
+        // Assert: the body failure still decides the outcome (R91).
+        Assert.Equal("original", ex.Message);
+    }
+
+    /// <summary>Ignores every line except the failure-hook error line, on which it throws.</summary>
+    private sealed class HookLogThrowingLogger : ILoggingService
+    {
+        public void Configure(string indexFormat, string? username = null, string? password = null, string? elasticUrl = null) { }
+        public void Info(string message, LogMetadata? metadata = null) { }
+        public void Error(string message, LogMetadata? metadata = null)
+        {
+            if (message.StartsWith("[Failure hook]", StringComparison.Ordinal)) throw new InvalidOperationException("logger down");
+        }
+        public void Debug(string message, LogMetadata? metadata = null) { }
+        public void Shutdown() { }
     }
 }

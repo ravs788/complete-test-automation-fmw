@@ -50,7 +50,13 @@ public static class TestRunner
             status = "Failed";
             reason = DiagnosticRedactor.Redact(ex.Message);
             logger.Error($"[Failed] {info.TestClass.Name}.{info.TestName}{target}: {reason}");
-            try { await onFailureAsync(); } catch { /* never mask the original failure */ }
+            // Never mask the original failure, but say why the failure diagnostics (screenshot, trace) may be missing (R91).
+            try { await onFailureAsync(); }
+            catch (Exception hookError)
+            {
+                try { logger.Error(DiagnosticRedactor.Redact($"[Failure hook] Capturing failure diagnostics failed: {hookError.Message}")); }
+                catch { /* a failing logger must not replace the original failure either */ }
+            }
             if (DiagnosticRedactor.Redact(ex.ToString()) != ex.ToString()) throw new RedactedTestException(ex);
             throw;
         }

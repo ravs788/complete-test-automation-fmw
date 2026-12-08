@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-12-08: Solution review quick wins (R86, R88, R89, R91)
+
+- Pin the .NET SDK in `global.json` (10.0.400; local builds may roll forward to a later 10.0.4xx patch). The CI SDK steps install the pinned SDK with `useGlobalJson`; move the pin to pick up new patches (R88).
+- Update Microsoft.Playwright 1.64.1 → 1.65.2, Polly.Core 8.8.1 → 8.9.1, RabbitMQ.Client 7.2.2 → 7.3.0 and Microsoft.NET.Test.Sdk 18.9.0 → 18.12.0. Run `playwright.ps1 install` once for the new browser builds. Selenium, coverlet, the Elastic client and Appium remain as before (R89).
+- Log a redacted `[Failure hook]` error when capturing a failed test's screenshot or trace fails; the test's own failure still decides the outcome (R91).
+- Correct the module-initializer comments that still said results are cleared there, and import `Core.Composition` in `ApiFixture` (R86).
+- Record the 2026-12-08 solution review (R86–R93) and close R68 after the hosted coverage run in `docs/REVIEW.md`.
+
+## 2026-12-08: Separate Linux CI suites (R82–R85)
+
+- Split the Linux CI into `ControlledTests` (unit, TaskBoard and both driver contracts) and the public-demo `Tests` job, each reporting on its own (R83).
+- Run every mandatory suite through `scripts/unix/run_ci_suite.sh`, which fails when a suite executes no tests (R82).
+- Collect driver contract coverage in a separate, optional rerun on non-PR builds (R84), and document both jobs and their artifacts (R85).
+
 ## 2026-12-04: SauceDemo shopping and Restful Booker regression cases
 
 - Add ten SauceDemo cases each for desktop and mobile web, including edited checkout totals, cancellation, validation recovery and cart updates from product details.
