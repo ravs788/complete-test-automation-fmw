@@ -203,20 +203,27 @@ GitHub is the source; Azure Pipelines (`azure-pipelines.yml`) runs the builds an
 
 Which jobs run when:
 
-| Trigger | Linux: Playwright + unit | Android (macOS) | Windows helper check |
-|---|---|---|---|
-| Pull request into `main` | yes: all except non-smoke SauceDemo, no coverage | – | – |
-| Push to `main` / `release/*` | yes: all tests + coverage | – | – |
-| Nightly 02:00 UTC (if `main` changed) | yes, plus web UI on Chromium, Firefox, WebKit | yes | yes |
-| Manual | yes | yes | yes |
+| Trigger | Controlled (Linux) | Public demos (Linux) | Android (macOS) | Windows helper check |
+|---|---|---|---|---|
+| Pull request into `main` | Unit, TaskBoard and driver contracts | API and TodoMVC, SauceDemo smoke | – | – |
+| Push to `main` / `release/*` | Controlled suites + coverage | Full public suites + coverage | – | – |
+| Nightly 02:00 UTC (if `main` changed) | Same as push | Same as push, plus web UI on Chromium, Firefox and WebKit | yes | yes |
+| Manual | Same as push | Same as push | yes | yes |
 
 What each job does:
 
 ```mermaid
 flowchart LR
-    subgraph L["Linux job"]
+    subgraph C["Controlled Linux job"]
         direction LR
-        L1["Build"] --> L2["Unit tests"] --> L3["Playwright tests"] --> L5["UI driver<br/>contract tests"] --> L4["Allure report<br/>when publication enabled"]
+        C1["Build CI solution"] --> C2["Unit tests"] --> C3["TaskBoard"] --> C4["UI driver contracts"]
+        C4 --> C5["Optional contract coverage<br/>on non-PR runs"]
+    end
+    subgraph L["Public demo Linux job"]
+        direction LR
+        L1["Build app test project"] --> L2["Public API and UI"] --> L3["Nightly browser matrix"]
+        L2 --> L4["Allure report<br/>when publication enabled"]
+        L3 --> L4
     end
     subgraph M["Android job"]
         direction LR
@@ -230,8 +237,9 @@ flowchart LR
 
 | Job | Publishes |
 |---|---|
-| Linux | When `publishWebDiagnostics=true`: TRX, `allure-results`, `allure-report` (with history from the latest `main` build), `test-logs` (run log files) |
+| Controlled Linux | TRX, `taskboard-allure-results`, `taskboard-test-logs`, and `controlled-coverage` on non-PR runs |
+| Public demo Linux | TRX, `allure-results`, `allure-report` (with history from the latest `main` build), `test-logs` and a non-PR public-demo coverage summary |
 | Android | `mobile-results`: TRX, Allure results, Appium, emulator and logcat logs |
 | Windows | `windows-helper-verification` |
 
-The web job uses `diagnosticArtifactMode` for capture/attachment policy and `publishWebDiagnostics` for diagnostic publishing. Test exit codes still gate the build when publication is suppressed. See [security controls](SECURITY.md); mobile publication remains unchanged while mobile work is deferred.
+Both Linux jobs use `diagnosticArtifactMode` for capture and attachment policy and require `publishWebDiagnostics=true` to publish diagnostics. Mandatory suites still check the runner status and executed test count when publication is suppressed. [Security controls](SECURITY.md)
