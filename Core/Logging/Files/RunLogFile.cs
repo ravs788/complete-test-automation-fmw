@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using Core.Security;
 
@@ -36,7 +37,7 @@ public sealed class RunLogFile : IDisposable
     public void Write(string level, string category, string message, LogMetadata? metadata = null, DateTime? at = null)
     {
         var line = new StringBuilder()
-            .Append((at ?? DateTime.UtcNow).ToString("yyyy-MM-ddTHH:mm:ss.fffZ"))
+            .Append((at ?? DateTime.UtcNow).ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture)) // any machine culture (R96)
             .Append(' ').Append(level.PadRight(5))
             .Append(" [").Append(category).Append("] ")
             .Append(LogText.Format(message, metadata, " | ", indentContinuation: true));

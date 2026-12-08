@@ -19,7 +19,7 @@ Findings from the 2026-11-18 security review (R61–R65), the owner-requested fa
 <details open>
 <summary>Show or hide this section</summary>
 
-6 items: five recommendations from the 2026-12-08 solution review and one intermittent Kafka test failure (R94).
+7 items: five recommendations from the 2026-12-08 solution review, one intermittent Kafka test failure (R94) and one optional analyzer recommendation (R98).
 
 | ID | Priority | Status | Closed in | Item | Area |
 |---|---|---|---|---|---|
@@ -29,6 +29,7 @@ Findings from the 2026-11-18 security review (R61–R65), the owner-requested fa
 | R90 | P4 | Open | – | [Test parallelism is implicit in the web, contract and unit projects](#r90) | Tests / execution |
 | R92 | P4 | Open | – | [Published results use local time and the OS user name](#r92) | Logging / data |
 | R93 | P4 | Open | – | [Run scripts are duplicated for bash and Windows](#r93) | Scripts / maintainability |
+| R98 | P4 | Open | – | [Culture-sensitive formatting isn't checked by an analyzer (CA1305)](#r98) | Build / code quality |
 
 </details>
 
@@ -57,12 +58,15 @@ Findings from the 2026-11-18 security review (R61–R65), the owner-requested fa
 ## Closed review items
 
 <details>
-<summary>Show the 78 closed items</summary>
+<summary>Show the 81 closed items</summary>
 
-78 closed items. Closure dates and verification history are preserved below.
+81 closed items. Closure dates and verification history are preserved below.
 
 | ID | Priority | Status | Closed in | Item | Area |
 |---|---|---|---|---|---|
+| R97 | P4 | Closed | 2026-12-08 · PR #53 | [API results publish an empty browser value](#r97) | Logging / data |
+| R96 | P4 | Closed | 2026-12-08 · PR #53 | [Published durations use the current culture's decimal separator](#r96) | Logging / data |
+| R95 | P3 | Closed | 2026-12-08 · PR #53 | [Kibana dashboard defects found before commit](#r95) | Logging / dashboard |
 | R91 | P4 | Closed | 2026-12-08 · PR #52 | [A failing failure hook (screenshot, trace) leaves no trace in the logs](#r91) | Diagnostics |
 | R86 | P4 | Closed | 2026-12-08 · PR #52 | [Comments and style left behind by the R75 change](#r86) | Documentation / code style |
 | R85 | P3 | Closed | 2026-12-08 · `86b741b` (PR #51) | [Document both Linux CI jobs and their diagnostics](#r85) | Documentation / CI |
@@ -143,6 +147,114 @@ Findings from the 2026-11-18 security review (R61–R65), the owner-requested fa
 | R1 | P1 | Closed | 2026-11-14 · `676a882` | [Elastic password committed in `logging-config.json`](#r1) | Security |
 
 ---
+
+</details>
+
+## Commit-specific six-skill review — 2026-12-08 (R96 and R97 follow-up)
+
+<details open>
+<summary>Scope, outcomes and verification limits</summary>
+
+Scope: the staged changes on `feat/kibana-dashboard` after the dashboard change (R95). They fix R96 (`Core/Testing/TestRunner.cs`, `Core/Logging/Files/RunLogFile.cs`, two unit tests) and R97 (the `browserLabel` runtime field in `docker/kibana/test-results-dashboard.ndjson`), with CHANGELOG, REFERENCE and this ledger. All six reviews apply. Reviewed by this agent, with the security review as a separate sub-task; no independent review is claimed.
+
+| Skill | Outcome and evidence |
+|---|---|
+| Code review | Four findings, all addressed: the first label claimed local browser tests had no browser (now `(not recorded)`, see [R97](#r97)); REFERENCE and CHANGELOG said the label applied to API results only (corrected); the run-log timestamp had the same culture bug (fixed with a test, see [R96](#r96)); the Allure parameters and published value aren't asserted directly (recorded as R96's verification limit). |
+| Test review | Two new tests follow the naming and Arrange/Act/Assert conventions. Each switches the current culture in `try`/`finally`, which affects only that test's execution context, so they're safe under parallel runs. Each fails against its mutant. No findings beyond the limit recorded in R96. |
+| Coverage review | `dotnet test Tests/Unit/Tests.Unit.csproj -c Release --collect "XPlat Code Coverage"` with live brokers: every changed line runs (`TestRunner.cs` lines 68 and 94–95: 7 hits each; `RunLogFile.cs:40`: 523 hits). The ndjson and docs can't be measured. |
+| Documentation review | REFERENCE (runtime fields) and CHANGELOG updated, then corrected after the code review. The REFERENCE run-log example already uses `.`. No findings remain. |
+| Test modernization | Checked 2026-12-08: [CA1305](https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1305) flags calls that skip an `IFormatProvider` overload; it isn't enabled by default in .NET 10, and this repo doesn't enable it. Optional item [R98](#r98). |
+| Security review | No vulnerabilities above the confidence threshold (each candidate scored 1 out of 10). Checked: the `browserLabel` Painless script is a fixed literal that only reads `browser.keyword`; its values are shown as before, with no new field formatter (`fieldFormatMap` is still empty); the run-log change touches only the timestamp, so messages still go through the same redaction; the TestRunner values come from the stopwatch and clock, not user input. Limit: that Lens escapes term values as text is based on Kibana's rendering and wasn't re-checked against the documentation. |
+
+**Verification (2026-12-08, macOS, SDK 10.0.400):**
+- `CI=true dotnet build TestAutomationPlatform.slnx -c Release`: 0 warnings, 0 errors.
+- `dotnet format --verify-no-changes`: passed.
+- Unit tests with live RabbitMQ and Kafka: 310/310 in two full runs. One earlier full run had the intermittent [R94](#r94) Kafka failure (first broker run after an idle gap; the error text wasn't captured), and the test passed when rerun alone.
+- Dashboard re-imported with `docker compose up -d` (`kibana-setup` exit 0); the browser label was checked in a screenshot and by query.
+
+The data now also includes a full `Tests` run and a mobile run from about 14:40 UTC that this agent didn't start. All 11 mobile results failed with `Connection refused (127.0.0.1:4723)`: Appium wasn't running. That's unrelated to this change.
+
+**Counts after this change:** **98 findings: 81 closed, 7 open, 3 mobile-blocked, 7 implemented with verification pending.**
+
+<a id="r98"></a>
+### R98. Culture-sensitive formatting isn't checked by an analyzer (CA1305)
+
+- **Priority / kind / status:** P4, optional modernization recommendation, Open.
+- **Origin and scope:** 2026-12-08, test-modernization review of the R96 fix on `feat/kibana-dashboard`.
+- **Evidence:** R96 found two culture-dependent `ToString` calls in published and logged values by reading the code. Neither `.editorconfig` nor `Directory.Build.props` enables CA1305 ([rule docs](https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1305); not enabled by default in .NET 10), so nothing prevents new ones.
+- **Consequence:** machine-readable values (logs, published results, file names, request bodies) can differ by machine culture without any warning.
+- **Action (optional):** set `dotnet_diagnostic.CA1305.severity = warning` in `.editorconfig`, build with `CI=true`, and fix or justify each warning (invariant culture for stored or machine-read values, current culture for text shown to people). Do it in its own PR, because CI treats warnings as errors.
+- **Acceptance:** `CI=true dotnet build` passes with CA1305 enabled.
+
+</details>
+
+## Commit-specific six-skill review — 2026-12-08 (Kibana test-results dashboard)
+
+<details open>
+<summary>Scope, outcomes and verification limits</summary>
+
+Scope: the exact staged changes on `feat/kibana-dashboard`, based on `fix/solution-review-quick-wins` (PR #52). The changes are `docker-compose.yml` (a Kibana healthcheck and a one-shot `kibana-setup` import service), the new `docker/kibana/test-results-dashboard.ndjson` (2 data views, 8 Lens panels and 1 dashboard for Kibana 8.15.3), docs and this ledger. All six reviews apply because configuration and a non-Markdown file are staged. Reviewed by this agent, with the security review run as a separate sub-task; no independent review is claimed.
+
+| Skill | Outcome and evidence |
+|---|---|
+| Code review | Seven findings. Five were confirmed and fixed before commit ([R95](#r95)): the failures table dropped reasons over 256 characters; the import exited 0 on a partial failure; durations with a decimal comma were never parsed; the healthcheck matched any service's status and had no start period; and the data views matched the unit and contract tests' indices. Two pre-existing data-quality items are recorded as [R96](#r96) and [R97](#r97). |
+| Test review | No C# or test files changed, so there are no automated tests to review. The behaviour was checked by hand instead (see Verification). Gap: nothing checks the saved objects in CI, because CI has no Kibana. That is acceptable for an optional local tool. No findings. |
+| Coverage review | Not applicable: no production code changed (only Compose, the Kibana saved objects and Markdown), so there is nothing for coverlet to measure. |
+| Documentation review | Updated REFERENCE (folder tree, Elasticsearch prerequisite, new [Kibana dashboard](REFERENCE.md#kibana-dashboard) section), GETTING_STARTED, ARCHITECTURE and CHANGELOG. After the code-review fixes, the REFERENCE and CHANGELOG text was corrected to describe the narrower index lists and both runtime fields. DIAGRAMS has no Docker stack diagram, so it is unchanged. SECURITY.md is still accurate: the setup container publishes no port. No findings remain. |
+| Test modernization | Checked 2026-12-08. The saved-objects `_import`/`_export` APIs are not deprecated ([kibana#149988](https://github.com/elastic/kibana/issues/149988)); the old dashboard import API was deprecated in 7.15 and is due for removal in 9.0 ([8.19 docs](https://www.elastic.co/guide/en/kibana/8.19/dashboard-api.html)). Saved objects import only into the same or a later version ([saved objects](https://www.elastic.co/docs/explore-analyze/find-and-organize/saved-objects)). Kibana 9.5.x is published ([downloads](https://www.elastic.co/downloads/past-releases/kibana-9-5-1)), while Compose pins 8.15.3. That is pre-existing and recorded under [R89](#r89); the export has to be re-exported when the stack moves. |
+| Security review | No vulnerabilities above the confidence threshold (each candidate scored 1–2 out of 10). Checked: the setup service publishes no ports and the existing bindings stay on `127.0.0.1`; both `sh -c` strings are fixed literals; the mount is read-only and serves one fixed file; there are no credentials and no `--insecure`; the saved objects contain no Markdown, link, URL-format or HTML panels, and Lens escapes `reasonShort` as text; both Painless scripts are static; `overwrite=true` touches only `tafw-` IDs. Not re-reviewed: the stack's existing lack of authentication (documented in SECURITY.md). |
+
+**Verification on this staged content (2026-12-08, macOS, Docker Desktop, Elasticsearch/Kibana 8.15.3):**
+- `docker compose config -q` passed.
+- Starting from an empty Kibana (the 11 objects deleted), `docker compose up -d` re-imported all 11, and `kibana-setup` exited 0.
+- The setup command run against an unsupported object type got HTTP 200 with `success:false` and exited 1. `curl --fail` alone would have exited 0.
+- Headless Chrome screenshots of the dashboard showed every panel populated by a real headed run of `Tests` (45/45 passed).
+- A temporary failed result with duration `9,250` and a 368-character reason showed in the failed count, the failures table (truncated reason) and the slowest-tests panel (about 9.25 s). It was deleted afterwards.
+
+**Limits:** checked only on Kibana 8.15.3 on macOS (not on Windows or Linux Docker). There is no automated check of the saved objects. The screenshots were taken headless, outside the test suites.
+
+**History:** the dashboard, the R96/R97 follow-up and their ledger updates were squashed into one commit before pushing, so closures name the pull request (PR #53) rather than a commit.
+
+**Counts after this change:** **97 findings: 79 closed, 8 open, 3 mobile-blocked, 7 implemented with verification pending.**
+
+<a id="r95"></a>
+### R95. Kibana dashboard defects found before commit
+
+- **Priority / kind / status:** P3, confirmed defects in the staged change, Closed (fixed before commit).
+- **Origin and scope:** 2026-12-08, code review of `feat/kibana-dashboard`.
+- **Evidence and fixes:**
+  1. The failures table grouped by `reason.keyword`, which is empty for reasons over 256 characters (dynamic mapping `ignore_above: 256`), so those failures were dropped. Fixed with a `reasonShort` runtime field (the first 200 characters, read from `_source`). Setting `missingBucket` on the column did not help.
+  2. `_import` returns HTTP 200 with `success:false` when objects fail, so `kibana-setup` exited 0. It now checks the body.
+  3. `TestRunner` formats `duration` in the current culture ([R96](#r96)), so `Double.parseDouble` dropped values like `9,250`. The runtime field now accepts a decimal comma.
+  4. The healthcheck matched any `"level":"available"` in `/api/status`, and slow first boots had no grace period. It now matches the overall status and has `start_period: 120s`.
+  5. `*-logs-*` and `search-*` also matched the unit and contract tests' `contract-logs-*` and `search-unit`. The data views now list the API, web, mobile and local suites' indices.
+- **Verification:** see the verification paragraph above. Each fix was observed in Kibana or by exit code.
+- **Closed in:** 2026-12-08 · PR #53.
+
+<a id="r96"></a>
+### R96. Published durations use the current culture's decimal separator
+
+- **Priority / kind / status:** P4, confirmed defect (pre-existing), Closed.
+- **Origin and scope:** 2026-12-08, code review of `feat/kibana-dashboard`.
+- **Evidence:** `Core/Testing/TestRunner.cs:66` formats `stopwatch.Elapsed.TotalSeconds.ToString("F3")` without a culture. The resulting string is published as `LogMetadata.Duration`, written to the `[Finish]` log line and added as the Allure "Duration (s)" parameter.
+- **Consequence:** on a machine with a decimal comma (for example de-DE), results hold `"12,345"`. Consumers that parse numbers expect `.`; the Kibana dashboard works around it.
+- **Action:** format with `CultureInfo.InvariantCulture`, and add a unit test that runs `RunAsync` under a comma culture and asserts the published duration uses `.`.
+- **Acceptance:** that unit test passes, and the `[Finish]` line and Allure parameter show `.` under de-DE.
+- **Fix — 2026-12-08 (owner request "include the small fixes"):** `TestRunner` formats the duration and the Allure Start/End Time parameters with `CultureInfo.InvariantCulture`. The follow-up code review found the same bug in the run-log timestamp (`Core/Logging/Files/RunLogFile.cs:40`, which a th-TH machine would write as year 2569), which is now invariant too. New tests: `RunAsync_Should_FormatDurationWithAPoint_When_CultureUsesADecimalComma` (de-DE) and `RunLogFile_Should_WriteGregorianUtcTimes_When_TheCultureUsesAnotherCalendar` (th-TH). Each fails against its mutant, with the culture argument removed.
+- **Verification limit:** the published `LogMetadata.Duration` and the Allure parameters aren't asserted directly, because unit tests have no way to capture the results publisher or reporter (`Framework` is configured once per process). The `[Finish]` line uses the same `duration` string as the published value. The Allure date parameters are covered only by inspection, and de-DE couldn't catch a regression there.
+- **Closed in:** 2026-12-08 · PR #53.
+
+<a id="r97"></a>
+### R97. API results publish an empty browser value
+
+- **Priority / kind / status:** P4, optional data-quality recommendation, Closed.
+- **Origin and scope:** 2026-12-08, code review of `feat/kibana-dashboard`.
+- **Evidence:** API and local-API tests publish `browser: ""` (`TestRunInfo.Browser` is empty). Kibana shows these rows as "(empty)" in "Results by suite and browser".
+- **Consequence:** cosmetic; it reads like missing data rather than "not applicable".
+- **Action (optional):** publish a fixed label (for example `n/a`) or omit the field when there is no browser. Since `missingBucket` is set on that column, omitting it would show "(missing value)".
+- **Acceptance:** API rows show a meaningful label in the dashboard.
+- **Fix — 2026-12-08:** fixed in the dashboard rather than in the published data, so results stored before the fix are labelled too and other consumers see no change. A `browserLabel` runtime field shows `(not recorded)` where `browser` is empty. The follow-up code review found that the local suite also publishes an empty browser (`LocalTestBase` passes none, although `BoardWorkflowTests` drive a browser), so the first label, `n/a (no browser)`, was replaced with the neutral `(not recorded)`. Checked with the same script against the stored data: `search-api` 35 and `search-local` 20 show `(not recorded)`, `search-ui-web` shows `chromium` and `search-ui-mobile` shows `mobile`.
+- **Closed in:** 2026-12-08 · PR #53.
 
 </details>
 
@@ -232,6 +344,7 @@ Scope: the exact staged changes on `fix/solution-review-quick-wins`, based on `e
 - **Action:** Update in small groups, one PR each: (1) Playwright, Polly, RabbitMQ and the Test SDK (patch/minor); (2) Selenium 4.54 with the driver contract suite; (3) Elastic client to 8.19.x against the docker-compose Elasticsearch 8 server; (4) coverlet 10.x, comparing Cobertura output with the current numbers. Appium waits for mobile work to resume. Optionally add Dependabot for NuGet on GitHub so drift is visible (owner decision; it opens PRs).
 - **Acceptance:** each group passes the CI-mode build, unit, contract and TaskBoard suites; Selenium passes both driver contracts; coverlet produces comparable coverage for the same tests.
 - **Progress — 2026-12-08, group 1 done on `fix/solution-review-quick-wins`:** Microsoft.Playwright 1.64.1 → 1.65.2, Polly.Core 8.8.1 → 8.9.1, RabbitMQ.Client 7.2.2 → 7.3.0, Microsoft.NET.Test.Sdk 18.9.0 → 18.12.0 (inventory in `docs/PLUGIN_ARCHITECTURE.md` updated). Release notes checked: Playwright 1.65's breaking changes (inert-element waits, RFC 6265 cookie matching, proxy credentials, accessible names, `ParamsString` appending) don't touch this code's APIs; RabbitMQ.Client 7.3.0 fixes GHSA-7xr9-fg47-hh5x, GHSA-5wrf-cc49-8x6j, GHSA-qqh4-4hmj-6ph2 and GHSA-qhmm-xgrg-q669 and ends 7.2.x support, and its upgrade actions (TLS name checks, `IChannel` implementers, consumer-tag reuse) don't apply here. Polly 8.9.1 and Test SDK 18.12.0 notes weren't retrieved; they're covered only by the runs. Verified locally: CI-mode build 0 warnings; unit 307 passed with live RabbitMQ 3.13.7 and Kafka 3.8.0 (see R94 for one intermittent Kafka failure); headed contracts 44/44 on Playwright 1.65.2 (Chromium 1255 installed) and Selenium; headed `Tests` on Chrome 45/45 (35 public demo, 10 TaskBoard). Mobile builds but wasn't run (deferred). `dotnet list package --vulnerable --include-transitive`: none. Groups 2–4 (Selenium, Elastic client, coverlet) and Appium remain, so the item stays open.
+- **Note — 2026-12-08, test-modernization review of `feat/kibana-dashboard`:** `docker-compose.yml` pins Elasticsearch and Kibana 8.15.3 while Kibana 9.5.x is published. Move the stack with group 3 (the Elastic client), within 8.x first (8.19), and re-export `docker/kibana/test-results-dashboard.ndjson` from the upgraded Kibana, because saved objects import only into the same or a later version.
 
 <a id="r90"></a>
 ### R90. Test parallelism is implicit in the web, contract and unit projects

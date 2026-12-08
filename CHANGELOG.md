@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-08: Kibana test-results dashboard
+
+- `docker compose up -d` now also imports a **Test automation results** dashboard into the local Kibana: tests run, failures (with reasons), results by status, suite and browser and over time, the slowest tests, and log lines by level. The saved objects are in `docker/kibana/test-results-dashboard.ndjson`, imported by a one-shot `kibana-setup` container that reuses the Kibana image.
+- The import adds two data views for Discover, **Test results** and **Test logs**, limited to the API, web, mobile and local suites' indices, with runtime fields for a numeric duration, a shortened failure reason and a browser label (`(not recorded)` where results have no browser, R97). The import fails visibly if Kibana rejects any object.
+- Published and logged test durations and the Allure start/end/duration parameters are formatted with the invariant culture, so a machine with a decimal comma no longer writes `12,345`; run-log timestamps are invariant too (R96).
+
 ## 2026-12-08: Solution review quick wins (R86, R88, R89, R91)
 
 - Pin the .NET SDK in `global.json` (10.0.400; local builds may roll forward to a later 10.0.4xx patch). The CI SDK steps install the pinned SDK with `useGlobalJson`; move the pin to pick up new patches (R88).

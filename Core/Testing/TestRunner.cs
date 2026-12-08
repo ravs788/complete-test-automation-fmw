@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Reflection;
 using Core.Composition;
 using Core.Logging;
@@ -63,7 +64,8 @@ public static class TestRunner
         finally
         {
             var endTime = DateTime.Now;
-            var duration = stopwatch.Elapsed.TotalSeconds.ToString("F3");
+            // Invariant, so published and logged durations always use "." whatever the machine's culture (R96).
+            var duration = stopwatch.Elapsed.TotalSeconds.ToString("F3", CultureInfo.InvariantCulture);
             logger.Info($"[Finish] {info.TestClass.Name}.{info.TestName}{target} | Outcome: {status} | Duration(s): {duration}");
 
             AddTiming(startTime, endTime, duration);
@@ -89,8 +91,8 @@ public static class TestRunner
         // Reporters are best effort (ITestReporter): outside a reported test these calls do nothing. The values change
         // every run, so they're excluded from the test's identity in the report's history (R71).
         var reporter = Framework.Reporter;
-        reporter.AddParameter("Start Time", startTime.ToString("yyyy-MM-dd HH:mm:ss.fff"), excludeFromHistory: true);
-        reporter.AddParameter("End Time", endTime.ToString("yyyy-MM-dd HH:mm:ss.fff"), excludeFromHistory: true);
+        reporter.AddParameter("Start Time", startTime.ToString("yyyy-MM-dd HH:mm:ss.fff", CultureInfo.InvariantCulture), excludeFromHistory: true);
+        reporter.AddParameter("End Time", endTime.ToString("yyyy-MM-dd HH:mm:ss.fff", CultureInfo.InvariantCulture), excludeFromHistory: true);
         reporter.AddParameter("Duration (s)", duration, excludeFromHistory: true);
     }
 

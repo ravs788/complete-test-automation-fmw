@@ -1,7 +1,8 @@
 # Local Elasticsearch + Kibana for the "elastic" logging provider (logging-config.json).
 # The framework uses Elastic's 8.x .NET client, so this must be Elasticsearch 8.x (OpenSearch is not compatible).
 #
-#   docker compose up -d     # Elasticsearch on http://localhost:9200, Kibana on http://localhost:5601
+#   docker compose up -d     # Elasticsearch on http://localhost:9200, Kibana on http://localhost:5601,
+#                            # plus the "Test automation results" dashboard (docker/kibana)
 #   docker compose down      # add -v to delete the stored data
 #
 # Security is disabled: this stack is for local development only, so no username or password is needed.
@@ -37,6 +38,34 @@ services:
     depends_on:
       elasticsearch:
         condition: service_healthy
+    healthcheck:
+      # Kibana's overall status, not any one service's.
+      test: ["CMD-SHELL", "curl -s http://localhost:5601/api/status | grep -q '\"overall\":{\"level\":\"available\"' || exit 1"]
+      start_period: 120s
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
+  # One-shot: imports the "Test automation results" dashboard and its data views (docker/kibana), then exits.
+  # Reuses the Kibana image for curl. overwrite=true makes the repository file the source of truth, so a later
+  # "docker compose up" replaces edits to these objects; duplicate the dashboard in Kibana to keep your own version.
+  kibana-setup:
+    image: docker.elastic.co/kibana/kibana:8.15.3
+    container_name: tafw-kibana-setup
+    restart: "no"
+    depends_on:
+      kibana:
+        condition: service_healthy
+    volumes:
+      - ./docker/kibana:/setup:ro
+    # _import answers HTTP 200 even when some objects fail, so the container also fails unless the body says success.
+    entrypoint:
+      - sh
+      - -c
+      - >-
+        curl --silent --show-error --fail -X POST 'http://kibana:5601/api/saved_objects/_import?overwrite=true'
+        -H 'kbn-xsrf: true' --form file=@/setup/test-results-dashboard.ndjson
+        | tee /dev/stderr | grep -q '"success":true'
 
 volumes:
   es-data:

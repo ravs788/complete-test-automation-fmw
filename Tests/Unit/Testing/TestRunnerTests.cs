@@ -1,3 +1,4 @@
+using System.Globalization;
 using Core.Logging;
 using Core.Testing;
 
@@ -100,6 +101,28 @@ public class TestRunnerTests
 
         // Assert: the body failure still decides the outcome (R91).
         Assert.Equal("original", ex.Message);
+    }
+
+    [Fact]
+    public async Task RunAsync_Should_FormatDurationWithAPoint_When_CultureUsesADecimalComma()
+    {
+        // Arrange: a culture whose decimal separator is a comma (the duration string is also what's published).
+        var logger = new RecordingLogger();
+        var original = CultureInfo.CurrentCulture;
+        CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("de-DE");
+        try
+        {
+            // Act
+            await TestRunner.RunAsync(Info(logger), () => Task.CompletedTask, onFailureAsync: () => Task.CompletedTask);
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = original;
+        }
+
+        // Assert: the duration is "seconds.milliseconds" (R96).
+        var finish = Assert.Single(logger.Lines, l => l.StartsWith("INFO [Finish]"));
+        Assert.Matches(@"Duration\(s\): \d+\.\d{3}$", finish);
     }
 
     /// <summary>Ignores every line except the failure-hook error line, on which it throws.</summary>

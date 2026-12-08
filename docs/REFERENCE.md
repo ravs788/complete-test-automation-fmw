@@ -112,7 +112,8 @@ TestAutomationProj/
 ├── allure-categories.json             # Allure categories: failures grouped by cause (R72)
 ├── providers.json                     # Which provider implements each contract (Logging, ResultsPublisher, Reporting, Http, Resilience, Ui, MobileUi, Secrets)
 ├── logging-config.json                # Logging settings (Elasticsearch URL, TLS fingerprint; run log file)
-├── docker-compose.yml                 # Local Elasticsearch 8 + Kibana (ports 9200 / 5601, no auth)
+├── docker-compose.yml                 # Local Elasticsearch 8 + Kibana (ports 9200 / 5601, no auth); imports the dashboard
+├── docker/kibana/                     # Kibana saved objects: test-results dashboard and its data views
 ├── CHANGELOG.md
 ├── LICENSE                            # MIT
 └── TestAutomationPlatform.slnx        # The solution; Core and its add-ons under one /Core/ solution folder
@@ -139,7 +140,7 @@ Code style for `.cs` files comes from `.editorconfig`: file-scoped namespaces th
   or use a browser you already have, with `BROWSER=chrome` or `BROWSER=msedge`. CI uses `chrome`.
 - Optional: the [Allure CLI](https://allurereport.org/docs/install/) for viewing reports
 - For the Mobile suite: Node.js, Appium (`npm i -g appium`), the UiAutomator2 driver matching your Appium version (`appium driver install uiautomator2`; see GETTING_STARTED for older Appium versions), Android SDK and a running emulator or device. On Windows, `scripts/windows/appium_env_check.ps1` diagnoses the setup and `scripts/windows/appium_env_fix.ps1` repairs common problems.
-- Optional: Elasticsearch 8 for the `elastic` logging provider. `docker compose up -d` starts a local single-node Elasticsearch on `http://localhost:9200` (security off, no password) and Kibana on `http://localhost:5601`. OpenSearch doesn't work: Elastic's 8.x client gets HTTP 406 on every write.
+- Optional: Elasticsearch 8 for the `elastic` logging provider. `docker compose up -d` starts a local single-node Elasticsearch on `http://localhost:9200` (security off, no password) and Kibana on `http://localhost:5601`, with the [test-results dashboard](#kibana-dashboard) imported. OpenSearch doesn't work: Elastic's 8.x client gets HTTP 406 on every write.
 
 Step-by-step setup for **Windows, macOS and Linux**, with what each platform can and can't run, is in [docs/GETTING_STARTED.md](GETTING_STARTED.md).
 
@@ -307,6 +308,15 @@ logger.Info("message");
 ```
 
 Index names follow `<project>-logs-{date}`: `api-logs-…` (API tests), `ui-web-logs-…` (web UI tests) and `ui-mobile-logs-…` (Mobile). Results go to `search-<project>` (`search-api`, `search-ui-web`, `search-ui-mobile`). Until 2026-11-14 the API index was `test-logs-…`, so update any Kibana data view or dashboard that used it.
+
+### Kibana dashboard
+
+`docker compose up -d` also runs a one-shot `kibana-setup` container that imports [`docker/kibana/test-results-dashboard.ndjson`](../docker/kibana/test-results-dashboard.ndjson) into the local Kibana and exits. Open **Dashboards → Test automation results** (http://localhost:5601/app/dashboards#/view/tafw-test-results-dashboard). It contains:
+
+- two data views: **Test results** (`search-api`, `search-ui-web`, `search-ui-mobile`, `search-local`; time field `startTime`) and **Test logs** (`api-logs-*`, `ui-web-logs-*`, `ui-mobile-logs-*`, `local-logs-*`; time field `timestamp`). Use them in **Discover** to read individual results and log lines. They list the suites' indices only, so the unit and contract tests' `contract-logs-*` and `search-unit` stay out; add a new suite's indices to both.
+- panels for tests run, failed tests, results by status and over time, the slowest tests, failures by test and reason, results by suite and browser, and log lines by level.
+
+The **Test results** data view adds three runtime fields: `durationSeconds`, the text `duration` as a number (a decimal comma, written by runs before R96, is accepted); `reasonShort`, the first 200 characters of `reason`, because `reason.keyword` is empty for reasons longer than 256 characters; and `browserLabel`, which shows `(not recorded)` where `browser` is empty: API results, and every local-suite result, because `LocalTestBase` doesn't pass a browser (R97). The import overwrites these objects (fixed IDs starting with `tafw-`) on every `docker compose up`, so the file in the repository is the source of truth. To keep your own changes, use **Duplicate** in Kibana. To change the shared dashboard, edit it in Kibana, export it under **Stack Management → Saved objects** with related objects, and replace the file. Saved objects carry Kibana's version, so update the file when you upgrade Kibana in `docker-compose.yml`. Against another cluster, import the file under **Stack Management → Saved objects → Import**.
 
 > Never commit Elasticsearch credentials. `logging-config.json` keeps them empty; use `ELASTIC_USERNAME` / `ELASTIC_PASSWORD`.
 
