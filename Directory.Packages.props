@@ -27,7 +27,9 @@
   <ItemGroup Label="Browser and device automation">
     <PackageVersion Include="Microsoft.Playwright" Version="1.65.2" />
     <!-- Selenium implements the optional web UI adapter and the shared WebDriver layer used by Appium (Core.Mobile). -->
-    <PackageVersion Include="Selenium.WebDriver" Version="4.35.0" />
+    <!-- 4.43.0 is the newest Selenium that Appium.WebDriver 8.0.0 can load: 4.44 renamed the assembly WebDriver.dll to
+         Selenium.WebDriver.dll, which breaks Appium 8's build (CS0012). Move past it together with Appium 9 (R89). -->
+    <PackageVersion Include="Selenium.WebDriver" Version="4.43.0" />
     <PackageVersion Include="Appium.WebDriver" Version="8.0.0" />
   </ItemGroup>
 

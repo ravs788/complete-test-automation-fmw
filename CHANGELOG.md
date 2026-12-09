@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-08: Selenium 4.43.0 and no Chrome password prompts (R89, R99)
+
+- Update Selenium.WebDriver 4.35.0 → 4.43.0, the newest release Appium.WebDriver 8.0.0 can load (4.44 renamed the assembly). The rest of the Selenium update waits for Appium 9, with the mobile work (R89).
+- The Selenium driver now starts Chrome, Edge and Firefox with the password manager and its breach warnings turned off. After the SauceDemo login, Chrome's "Change your password" dialog covered the page, and 12 of the 22 web tests (`Tests.UI.Web`, all 12 of them SauceDemo) failed on Selenium with Chrome; now all 22 pass on Chrome and Edge (R99).
+
 ## 2026-12-08: Open review items (R87, R90, R92, R94, R98)
 
 - Publish UTC start, end and run times, and set `triggeredBy` from `RESULTS_TRIGGERED_BY`, then `ci:<build reason>` on Azure Pipelines, then `local`, so no person's name is published (not the OS account name, nor the pipeline requester). The Allure Start Time and End Time still show local time (R92).
